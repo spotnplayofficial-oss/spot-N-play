@@ -66,7 +66,7 @@ const VenueDetailPage = () => {
     return (
       <div className="min-h-screen bg-[#fcfcfc] dark:bg-[#060606] text-gray-900 dark:text-white">
         <Navbar />
-        <div className="max-w-2xl mx-auto px-6 pt-32 text-center">
+        <div className="max-w-2xl mx-auto px-6 py-16 text-center">
           <p className="text-2xl mb-2">Venue not found</p>
           <button onClick={() => navigate('/venues')} className="text-green-500 dark:text-green-400 text-sm">← Back to Venues</button>
         </div>
@@ -97,7 +97,7 @@ const VenueDetailPage = () => {
         </div>
       )}
 
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-24 pb-16">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
         <button onClick={() => navigate('/venues')} className="text-gray-500 dark:text-gray-400 text-sm mb-4 hover:text-green-400 transition-colors">← Back to Venues</button>
 
         {/* Gallery */}

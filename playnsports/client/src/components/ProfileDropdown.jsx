@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { Bell, User, LogOut, ChevronRight, Compass, Wallet, Users, Trophy } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useNotifications, NOTIFICATION_ICONS } from '../context/NotificationContext';
@@ -33,6 +33,13 @@ const ProfileDropdown = ({ compact = false }) => {
   const [matesCount, setMatesCount] = useState(0);
   const wrapperRef = useRef(null);
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // Close menu and notifications drawer on any route change
+  useEffect(() => {
+    setOpen(false);
+    setNotifExpanded(false);
+  }, [location.pathname, location.search]);
 
   useEffect(() => {
     if (!open || !user) return;
@@ -53,8 +60,18 @@ const ProfileDropdown = ({ compact = false }) => {
         setNotifExpanded(false);
       }
     };
+    const handleEscape = (e) => {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        setNotifExpanded(false);
+      }
+    };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
   }, []);
 
   const closeAll = () => { setOpen(false); setNotifExpanded(false); };
@@ -130,12 +147,10 @@ const ProfileDropdown = ({ compact = false }) => {
           <div className="h-[2px] w-full bg-gradient-to-r from-transparent via-green-400/40 to-transparent" />
 
           {/* Notifications row + accordion */}
-          <div
-            onMouseEnter={() => setNotifExpanded(true)}
-            className="border-b border-black/5 dark:border-white/5"
-          >
+          <div className="border-b border-black/5 dark:border-white/5">
             <button
-              onClick={() => setNotifExpanded(true)}
+              type="button"
+              onClick={() => setNotifExpanded((prev) => !prev)}
               className="w-full flex items-center justify-between px-4 py-3 hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer focus:outline-none"
             >
               <span className="flex items-center gap-3 text-sm font-medium text-gray-800 dark:text-gray-200">

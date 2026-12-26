@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import API from '../api/axios';
 import { dataStore } from '../utils/dataStore';
+import { todayIST, plusDaysIST, isPastSlot } from '../utils/bookingTime';
 
 // Exclusive turf and subscription booking panel:
 // - Single Venue View: Locked exclusively to the current venue (no other arena locations).
@@ -42,13 +43,8 @@ const ARENA_RULES = [
   'Damage to venue equipment, courts, or machines will be charged.',
 ];
 
-const isoOf = (d) => d.toISOString().split('T')[0];
-const todayISO = () => isoOf(new Date());
-const addDays = (n) => {
-  const d = new Date();
-  d.setDate(d.getDate() + n);
-  return isoOf(d);
-};
+const todayISO = todayIST;
+const addDays = (n) => plusDaysIST(n);
 const dayLabel = (ds) => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(ds + 'T00:00:00').getDay()];
 const fmtDate = (ds) =>
   new Date(ds + 'T00:00:00').toLocaleDateString('en-IN', {
@@ -270,14 +266,10 @@ const XlArenaBookingPanel = ({ ground, user, showMessage, onBooked }) => {
   const openSlots = useMemo(() => {
     if (isSubscriptionModel || !locDoc?.slots) return [];
     const today = todayISO();
-    const nowMins = new Date().getHours() * 60 + new Date().getMinutes();
     return locDoc.slots.filter((s) => {
       if (s.isBooked || (s.bookedCount || 0) >= s.capacity) return false;
       if (s.date < today || s.date > maxISO) return false;
-      if (s.date === today) {
-        const [h, m] = s.startTime.split(':').map(Number);
-        if (h * 60 + m <= nowMins) return false;
-      }
+      if (isPastSlot(s.date, s.startTime)) return false;
       if (game && String(s.sportId) !== String(game._id)) return false;
       if (turf && s.courtId && String(s.courtId) !== String(turf._id)) return false;
       return true;

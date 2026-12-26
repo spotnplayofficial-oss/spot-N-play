@@ -10,6 +10,7 @@ import { notifySlotBooked, notifyEventTicketIssued } from '../services/notificat
 import { generateTicketId } from '../utils/ticket.js';
 import { sendEventTicketEmail } from '../utils/sendEmail.js';
 import { claimSlotCapacity, releaseSlotCapacity, priceForSlot, sportForSlot, sanitizeBookingForPlayer } from '../utils/bookingEngine.js';
+import { isPastSlot } from '../utils/bookingTime.js';
 import { awardForPayment } from '../services/fitService.js';
 import { getRazorpay } from '../utils/razorpay.js';
 import { assertOrderMatches } from '../utils/orderGuard.js';
@@ -80,7 +81,7 @@ const createAdvanceOrder = asyncHandler(async (req, res) => {
 
   const slot = ground.slots.id(slotId);
   if (!slot) { res.status(404); throw new Error('Slot not found'); }
-  if (slot.date < todayStr()) { res.status(400); throw new Error('This slot is in the past and can no longer be booked'); }
+  if (isPastSlot(slot.date, slot.startTime)) { res.status(400); throw new Error('This slot is in the past and can no longer be booked'); }
   if (slot.bookedCount + partySize > slot.capacity) { res.status(400); throw new Error('Not enough space left in this slot'); }
 
   const sportDoc = ground.sports.id(slot.sportId);
@@ -164,6 +165,7 @@ const verifyAdvancePayment = asyncHandler(async (req, res) => {
   if (!ground) { res.status(404); throw new Error('Ground not found'); }
   const slot = ground.slots.id(slotId);
   if (!slot) { res.status(404); throw new Error('Slot not found'); }
+  if (isPastSlot(slot.date, slot.startTime)) { res.status(400); throw new Error('This slot is in the past and can no longer be booked'); }
   const sportDoc = sportForSlot(ground, slot);
   if (!sportDoc) { res.status(400); throw new Error('Sport configuration missing for this slot'); }
   const priceInfo = priceForSlot({ ground, sportDoc, slot, partySize });

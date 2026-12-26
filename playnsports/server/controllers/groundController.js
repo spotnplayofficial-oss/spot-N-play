@@ -16,6 +16,7 @@ import {
   revertOverrideDate,
   buildDefaultWeeklyBlocks,
 } from '../services/slotAutomationService.js';
+import { todayIST, isPastSlot } from '../utils/bookingTime.js';
 
 // Owners type slot dates in by hand (see addSlots below) and nothing ever
 // prunes them — so a slot from months ago that never got booked just sits
@@ -23,13 +24,12 @@ import {
 // strips those out of PLAYER-FACING responses only (booked slots are left
 // alone so booking history stays intact, and owners still see everything
 // via getMyGrounds so they can manage/delete old entries themselves).
-const todayStr = () => new Date().toISOString().split('T')[0];
+const todayStr = todayIST;
 
 const withoutStaleSlots = (groundDoc) => {
   const g = groundDoc.toObject ? groundDoc.toObject() : groundDoc;
-  const today = todayStr();
   if (Array.isArray(g.slots)) {
-    g.slots = g.slots.filter((s) => s.isBooked || (s.bookedCount || 0) > 0 || s.date >= today);
+    g.slots = g.slots.filter((s) => s.isBooked || (s.bookedCount || 0) > 0 || !isPastSlot(s.date, s.startTime));
   }
   return g;
 };

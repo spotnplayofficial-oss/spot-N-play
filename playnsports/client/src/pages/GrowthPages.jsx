@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import { AlertCircle, ArrowRight, Briefcase, CheckCircle2, GraduationCap, Handshake, Loader2, Mail, MapPin, MessageCircle, Play, Send, Trophy, Users, X } from 'lucide-react';
 import API from '../api/axios';
 import Navbar from '../components/Navbar';
@@ -13,7 +14,7 @@ const Page = ({ eyebrow, title, text, icon: Icon, children, cta }) => (
   <div className="min-h-screen bg-[#fcfcfc] text-gray-900 dark:bg-[#060606] dark:text-white" style={{ fontFamily: 'DM Sans, sans-serif' }}>
     <Navbar />
     <main>
-      <section className="relative overflow-hidden border-b border-black/5 px-4 py-16 dark:border-white/5 md:py-24">
+      <section className="relative overflow-hidden border-b border-black/5 px-4 py-10 dark:border-white/5 md:py-12">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_20%,rgba(74,222,128,0.18),transparent_32%)]" />
         <div className="relative mx-auto max-w-6xl">
           <p className="mb-4 text-xs font-black uppercase tracking-[0.28em] text-green-500">{eyebrow}</p>
@@ -25,7 +26,7 @@ const Page = ({ eyebrow, title, text, icon: Icon, children, cta }) => (
           {Icon && <Icon className="absolute right-0 top-0 hidden text-green-400/20 md:block" size={180} strokeWidth={1} />}
         </div>
       </section>
-      <section className="mx-auto max-w-6xl px-4 py-12">{children}</section>
+      <section className="mx-auto max-w-6xl px-4 py-8 md:py-10">{children}</section>
     </main>
     <Footer />
   </div>
@@ -97,14 +98,38 @@ const FormAlert = ({ tone = 'error', onDismiss, children }) => {
   );
 };
 
-const PrimaryLink = ({ to, href, children }) => {
+const PrimaryLink = ({ to, href, onClick, children }) => {
   const cls = btnPrimary;
-  return to ? <Link to={to} className={cls}>{children}</Link> : <a href={href} target="_blank" rel="noopener noreferrer" className={cls}>{children}</a>;
+  if (to) return <Link to={to} onClick={onClick} className={cls}>{children}</Link>;
+  const isExternal = /^https?:\/\//i.test(href || '');
+  return (
+    <a
+      href={href}
+      onClick={onClick}
+      target={isExternal ? '_blank' : undefined}
+      rel={isExternal ? 'noopener noreferrer' : undefined}
+      className={cls}
+    >
+      {children}
+    </a>
+  );
 };
 
-const GhostLink = ({ to, href, children }) => {
+const GhostLink = ({ to, href, onClick, children }) => {
   const cls = btnGhost;
-  return to ? <Link to={to} className={cls}>{children}</Link> : <a href={href} target="_blank" rel="noopener noreferrer" className={cls}>{children}</a>;
+  if (to) return <Link to={to} onClick={onClick} className={cls}>{children}</Link>;
+  const isExternal = /^https?:\/\//i.test(href || '');
+  return (
+    <a
+      href={href}
+      onClick={onClick}
+      target={isExternal ? '_blank' : undefined}
+      rel={isExternal ? 'noopener noreferrer' : undefined}
+      className={cls}
+    >
+      {children}
+    </a>
+  );
 };
 
 const useSettings = () => {
@@ -753,12 +778,23 @@ const CollaboratePage = () => {
 
   const whatsapp = settings.whatsappNumber ? whatsappHref(settings) : '';
   const contactEmail = settings.collaborationEmail || 'spotnplayofficial@gmail.com';
+  const handleEmailClick = (e) => {
+    e.preventDefault();
+    navigator.clipboard?.writeText(contactEmail).catch(() => {});
+    toast.success(`${contactEmail} copied — opening mail app`);
+    window.location.href = `mailto:${contactEmail}?subject=${encodeURIComponent('Collaboration enquiry — spotNplay')}`;
+  };
   const sending = status === 'sending';
   return (
     <>
       <SEO title="Collaborate with spotNplay" description="Partner with spotNplay — sponsorships, college events, venue onboarding and brand collaborations. Let's build the sports network together." canonical="/collaborate" />
       <Page eyebrow="Collaborate" title="Partner with spotNplay." text="For sponsors, colleges, sports organizers, brands and venue partners." icon={Users}
-      cta={whatsapp ? <GhostLink href={whatsapp}><MessageCircle size={17} /> Chat on WhatsApp</GhostLink> : <GhostLink href={`mailto:${contactEmail}`}><Mail size={17} /> Email the team</GhostLink>}>
+      cta={
+        <>
+          {whatsapp && <GhostLink href={whatsapp}><MessageCircle size={17} /> Chat on WhatsApp</GhostLink>}
+          <GhostLink href={`mailto:${contactEmail}`} onClick={handleEmailClick}><Mail size={17} /> Email the team</GhostLink>
+        </>
+      }>
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:items-start">
           {status === 'sent' ? (
             <section aria-live="polite" className="rounded-3xl border border-green-400/30 bg-green-400/[0.06] p-8 text-center md:p-12">
@@ -931,7 +967,7 @@ const CollaboratePage = () => {
             </form>
           )}
 
-          <aside className="space-y-4 lg:sticky lg:top-24">
+          <aside className="space-y-4">
             <div className="rounded-3xl border border-black/10 p-6 dark:border-white/10">
               <p className="text-xs font-black uppercase tracking-[0.2em] text-green-500">What happens next</p>
               <ol className="mt-4 space-y-4">
@@ -965,7 +1001,7 @@ const CollaboratePage = () => {
                     <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                   </a>
                 )}
-                <a href={`mailto:${contactEmail}`} className="group flex items-center justify-between gap-3 rounded-xl border border-black/10 px-4 py-3 text-sm font-bold transition hover:border-green-400/50 hover:text-green-500 dark:border-white/10">
+                <a href={`mailto:${contactEmail}`} onClick={handleEmailClick} className="group flex items-center justify-between gap-3 rounded-xl border border-black/10 px-4 py-3 text-sm font-bold transition hover:border-green-400/50 hover:text-green-500 dark:border-white/10">
                   <span className="flex items-center gap-2 break-words"><Mail size={16} className="shrink-0" /> {contactEmail}</span>
                   <ArrowRight size={15} className="shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                 </a>

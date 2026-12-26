@@ -14,7 +14,7 @@ import { signPoolQr, verifyPoolQr } from '../utils/poolQr.js';
 import { awardForPayment } from '../services/fitService.js';
 import { assertOrderMatches } from '../utils/orderGuard.js';
 import {
-  todayStr, isWithinBookingWindow, MAX_ADVANCE_DAYS, MAX_DAILY_HEADCOUNT,
+  todayStr, isSlotExpired, isWithinBookingWindow, MAX_ADVANCE_DAYS, MAX_DAILY_HEADCOUNT,
   getOrCreateConfig, effectiveBlocksForDate, findEffectiveBlock, claimPoolSlotCapacity, releasePoolSlotCapacity,
 } from '../utils/poolBookingEngine.js';
 import { getIO } from '../socket/io.js';
@@ -86,6 +86,7 @@ const getPoolAvailability = asyncHandler(async (req, res) => {
           category: b.category,
           capacity: b.capacity,
           bookedCount: bookedMap[`${p._id}:${b.startTime}`] || 0,
+          expired: isSlotExpired(date, b.startTime),
         })),
     }));
 
@@ -127,6 +128,10 @@ const resolveBookingContext = async (ground, req) => {
   }
   if (!isWithinBookingWindow(date)) {
     const err = new Error(`Bookings are only open for today through the next ${MAX_ADVANCE_DAYS} days`);
+    err.status = 400; throw err;
+  }
+  if (isSlotExpired(date, startTime)) {
+    const err = new Error('This time slot has already started and can no longer be booked');
     err.status = 400; throw err;
   }
   if (healthConfirmed !== true && healthConfirmed !== 'true') {

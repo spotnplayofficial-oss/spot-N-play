@@ -205,10 +205,14 @@ const addCertificate = asyncHandler(async (req, res) => {
     throw new Error('Title and file URL required');
   }
 
-  const player = await Player.findOne({ user: req.user._id });
+  let player = await Player.findOne({ user: req.user._id });
   if (!player) {
-    res.status(404);
-    throw new Error('Player profile not found');
+    player = await Player.create({
+      user: req.user._id,
+      sport: 'cricket',
+      skillLevel: 'beginner',
+      location: { type: 'Point', coordinates: [0, 0] },
+    });
   }
 
   player.certificates.push({ title, fileUrl });

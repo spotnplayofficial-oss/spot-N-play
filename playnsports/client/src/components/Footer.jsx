@@ -23,7 +23,7 @@ const FooterLink = ({ to, children }) => (
 );
 
 const Footer = () => (
-  <footer className="border-t border-black/5 dark:border-white/5 pt-16 pb-8 px-4">
+  <footer className="border-t border-black/5 dark:border-white/5 pt-12 pb-8 px-4">
     <div className="max-w-6xl mx-auto">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-10 mb-12">
         {/* Brand */}

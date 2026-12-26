@@ -5,6 +5,7 @@ import Navbar from './Navbar';
 import MapLocationPicker from './MapLocationPicker';
 import SportCourtManager from './SportCourtManager';
 import PoolSlotManager from './PoolSlotManager';
+import OwnerRevenueCalendar from './OwnerRevenueCalendar';
 
 const STATUS_BADGE = {
   pending: { label: 'Pending Review', color: 'bg-yellow-400/10 text-yellow-500 dark:text-yellow-400 border border-yellow-400/20' },
@@ -296,6 +297,7 @@ const LeadVenueDashboard = ({ venueType, title, subtitle, icon, namePlaceholder,
           {[
             ['venue', `My ${title}`],
             ...(isLivePool ? [['bookings', `Bookings (${bookings.length})`]] : []),
+            ...(venue ? [['revenue', '💰 Revenue']] : []),
             ['leads', `Leads (${leads.length})`],
             ...(venue?.venueMode === 'live' ? [['booking', 'Sports & Slots']] : []),
           ].map(([id, label]) => (
@@ -308,6 +310,10 @@ const LeadVenueDashboard = ({ venueType, title, subtitle, icon, namePlaceholder,
             </button>
           ))}
         </div>
+
+        {activeTab === 'revenue' && (
+          <OwnerRevenueCalendar showMessage={showMessage} />
+        )}
 
         {activeTab === 'booking' && venue?.venueMode === 'live' && (
           venueType === 'pool'

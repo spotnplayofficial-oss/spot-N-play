@@ -30,6 +30,7 @@ import CoachProfile from './pages/CoachProfile';
 import AdminPanel from './pages/AdminPanel';
 import AdminPoolManage from './pages/AdminPoolManage';
 import EventsPage from './pages/EventsPage';
+import ShopPage from './pages/ShopPage';
 import EsportsPage from './pages/EsportsPage';
 import EventDetailPage from './pages/EventDetailPage';
 import SubEventDetailPage from './pages/SubEventDetailPage';
@@ -71,7 +72,7 @@ function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/setup-password" element={<ProtectedRoute><SetupPassword /></ProtectedRoute>} />
         <Route path="/auth/google/success" element={<GoogleSuccess />} />
-        <Route path="/coaches" element={<ProtectedRoute><CoachesPage /></ProtectedRoute>} />
+        <Route path="/coaches" element={<CoachesPage />} />
         <Route path="/coaches/:id" element={<CoachProfile />} />
         <Route path="/map" element={<ProtectedRoute><MapSearch /></ProtectedRoute>} />
         <Route path="/grounds/:id" element={<ProtectedRoute><GroundDetail /></ProtectedRoute>} />
@@ -79,7 +80,7 @@ function App() {
         <Route path="/venues/:id" element={<ProtectedRoute><VenueDetailPage /></ProtectedRoute>} />
         <Route path="/player/dashboard" element={<ProtectedRoute role="player"><PlayerDashboard /></ProtectedRoute>} />
         <Route path="/owner/dashboard" element={<ProtectedRoute role="ground_owner"><GroundOwnerDashboard /></ProtectedRoute>} />
-        <Route path="/coach/dashboard" element={<ProtectedRoute role="coach"><CoachDashboard /></ProtectedRoute>} />
+        <Route path="/coach/dashboard" element={<ProtectedRoute role={['coach', 'player']}><CoachDashboard /></ProtectedRoute>} />
         <Route path="/gym/dashboard" element={<ProtectedRoute role="gym_owner"><GymOwnerDashboard /></ProtectedRoute>} />
         <Route path="/pool/dashboard" element={<ProtectedRoute role="pool_owner"><PoolOwnerDashboard /></ProtectedRoute>} />
         <Route path="/admin" element={<ProtectedRoute role="admin"><AdminPanel /></ProtectedRoute>} />
@@ -89,6 +90,7 @@ function App() {
         <Route path="/groups" element={<ProtectedRoute><GroupPage /></ProtectedRoute>} />
         <Route path="/chat" element={<ProtectedRoute><ChatPage /></ProtectedRoute>} />
         <Route path="/chat/:conversationId" element={<ProtectedRoute><ChatPage /></ProtectedRoute>} />
+        <Route path="/shop" element={<ShopPage />} />
         <Route path="/events" element={<ProtectedRoute><EventsPage /></ProtectedRoute>} />
         <Route path="/esports/events" element={<ProtectedRoute><EsportsPage /></ProtectedRoute>} />
         <Route path="/events/:id" element={<ProtectedRoute><EventDetailPage /></ProtectedRoute>} />

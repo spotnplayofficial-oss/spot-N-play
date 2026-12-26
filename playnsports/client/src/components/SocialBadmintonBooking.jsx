@@ -4,6 +4,7 @@ import {
   RotateCcw, Sparkles, Send, Shield, Zap, ArrowRight, Check, Receipt, Tag, Info
 } from 'lucide-react';
 import API from '../api/axios';
+import { todayIST, plusDaysIST, isPastSlot } from '../utils/bookingTime';
 
 // Standard 1-hour slots from 9:00 AM to 7:30 PM
 const POOL_MODEL_SLOTS = [
@@ -43,20 +44,10 @@ export default function SocialBadmintonBooking({
 }) {
   // ── 2-Day Calendar Options (Today and Tomorrow only) ──
   const { todayStr, tomorrowStr, dayOptions } = useMemo(() => {
-    const now = new Date();
-    const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const t1 = new Date(t0);
-    t1.setDate(t1.getDate() + 1);
-
-    const fmtDate = (d) => {
-      const y = d.getFullYear();
-      const m = pad(d.getMonth() + 1);
-      const day = pad(d.getDate());
-      return `${y}-${m}-${day}`;
-    };
-
-    const d0Str = fmtDate(t0);
-    const d1Str = fmtDate(t1);
+    const d0Str = todayIST();
+    const d1Str = plusDaysIST(1, d0Str);
+    const t0 = new Date(`${d0Str}T00:00:00`);
+    const t1 = new Date(`${d1Str}T00:00:00`);
 
     return {
       todayStr: d0Str,
@@ -200,6 +191,8 @@ export default function SocialBadmintonBooking({
       err = `Earliest start time is ${operatingWindow.earliestLabel}`;
     } else if (startMins > operatingWindow.maxMins) {
       err = `Latest start time is ${operatingWindow.latestLabel}`;
+    } else if (selectedDates.some((d) => isPastSlot(d, m2t(startMins)))) {
+      err = 'Selected time has already passed today — pick an upcoming time or Tomorrow';
     }
 
     return {
@@ -208,7 +201,7 @@ export default function SocialBadmintonBooking({
       dialDurationValid: !err,
       dialError: err,
     };
-  }, [dialHour, dialMinute, dialAmPm, operatingWindow]);
+  }, [dialHour, dialMinute, dialAmPm, operatingWindow, selectedDates]);
 
   // Toggle date in 2-day selection
   const toggleDate = (dStr) => {
@@ -227,6 +220,7 @@ export default function SocialBadmintonBooking({
   const activeTimeWindow = useMemo(() => {
     if (slotType === 'available') {
       if (!selectedPoolSlot) return null;
+      if (selectedDates.some((d) => isPastSlot(d, selectedPoolSlot.startTime))) return null;
       return {
         startTime: selectedPoolSlot.startTime,
         endTime: selectedPoolSlot.endTime,
@@ -238,7 +232,7 @@ export default function SocialBadmintonBooking({
         endTime: dialEnd24,
       };
     }
-  }, [slotType, selectedPoolSlot, dialDurationValid, dialStart24, dialEnd24]);
+  }, [slotType, selectedPoolSlot, dialDurationValid, dialStart24, dialEnd24, selectedDates]);
 
   // Check if a time slot is booked on a date
   const isTimeBookedOnDate = useCallback(
@@ -394,8 +388,12 @@ export default function SocialBadmintonBooking({
       return;
     }
 
-    // Check availability across all selected dates
+    // Check availability and past-slot cutoff across all selected dates
     for (const d of selectedDates) {
+      if (isPastSlot(d, activeTimeWindow.startTime)) {
+        showMessage?.(`Time slot ${fmt12h(activeTimeWindow.startTime)} has already passed on ${d}.`, 'error');
+        return;
+      }
       if (isTimeBookedOnDate(d, activeTimeWindow.startTime, activeTimeWindow.endTime)) {
         showMessage?.(`Slot ${activeTimeWindow.startTime} - ${activeTimeWindow.endTime} is already booked on ${d}!`, 'error');
         return;
@@ -661,30 +659,37 @@ export default function SocialBadmintonBooking({
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
                   {displayedSlots.map((s) => {
+                    const pastAny = selectedDates.some((d) => isPastSlot(d, s.startTime));
                     const bookedAny = selectedDates.some((d) => isTimeBookedOnDate(d, s.startTime, s.endTime));
                     const consecAny = selectedDates.some((d) => hasConsecutiveConflict(d, s.startTime));
-                    const isSelected = selectedPoolSlot?.id === s.id;
+                    const isSelected = !pastAny && selectedPoolSlot?.id === s.id;
 
                     return (
                       <div
                         key={s.id}
-                        onClick={() => setSelectedPoolSlot(s)}
-                        className={`relative p-3 rounded-xl border flex flex-col items-center justify-center text-center transition-all cursor-pointer ${consecAny
+                        onClick={() => { if (!pastAny) setSelectedPoolSlot(s); }}
+                        className={`relative p-3 rounded-xl border flex flex-col items-center justify-center text-center transition-all ${pastAny
+                            ? 'opacity-35 cursor-not-allowed bg-black/5 dark:bg-white/[0.02] border-black/10 dark:border-white/10 text-gray-500'
+                            : consecAny
                             ? 'opacity-40 cursor-not-allowed bg-amber-500/5 border-amber-500/20 text-amber-400'
                             : bookedAny
                               ? isSelected
-                                ? 'bg-red-500/15 border-red-500/60 ring-2 ring-red-500/30 text-white'
-                                : 'bg-red-500/5 border-red-500/20 text-gray-300 hover:border-red-500/40'
+                                ? 'cursor-pointer bg-red-500/15 border-red-500/60 ring-2 ring-red-500/30 text-white'
+                                : 'cursor-pointer bg-red-500/5 border-red-500/20 text-gray-300 hover:border-red-500/40'
                               : isSelected
-                                ? 'bg-emerald-500/15 border-emerald-500 text-emerald-400 shadow-md shadow-emerald-500/10 ring-2 ring-emerald-500/20'
-                                : 'bg-black/5 dark:bg-white/5 border-black/10 dark:border-white/10 text-gray-800 dark:text-gray-200 hover:border-emerald-500/40 hover:bg-emerald-500/5'
+                                ? 'cursor-pointer bg-emerald-500/15 border-emerald-500 text-emerald-400 shadow-md shadow-emerald-500/10 ring-2 ring-emerald-500/20'
+                                : 'cursor-pointer bg-black/5 dark:bg-white/5 border-black/10 dark:border-white/10 text-gray-800 dark:text-gray-200 hover:border-emerald-500/40 hover:bg-emerald-500/5'
                           }`}
                       >
                         <span className="text-[10px] uppercase font-semibold text-gray-500 mb-1">{s.tag}</span>
                         <span className="text-xs font-bold">{fmt12h(s.startTime)}</span>
                         <span className="text-[10px] text-gray-500">to {fmt12h(s.endTime)}</span>
 
-                        {bookedAny ? (
+                        {pastAny ? (
+                          <span className="mt-2 text-[9px] uppercase font-bold px-1.5 py-0.5 rounded bg-gray-500/20 text-gray-400">
+                            Past
+                          </span>
+                        ) : bookedAny ? (
                           <div className="mt-2 flex flex-col items-center gap-1 w-full">
                             <span className="text-[9px] uppercase font-bold px-1.5 py-0.5 rounded bg-red-500/20 text-red-400">
                               Booked
@@ -793,6 +798,13 @@ export default function SocialBadmintonBooking({
                     </div>
                   </div>
                 </div>
+
+                {dialError && (
+                  <div className="w-full max-w-md mt-3 px-4 py-2.5 rounded-xl bg-red-500/10 border border-red-500/25 text-red-400 text-xs flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{dialError}</span>
+                  </div>
+                )}
 
                 {/* Conflict Notice & Send Team Up Request Button if booked */}
                 {selectedDates.some((d) => isTimeBookedOnDate(d, dialStart24, dialEnd24)) && (

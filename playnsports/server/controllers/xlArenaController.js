@@ -6,6 +6,7 @@ import Payment from '../models/Payment.js';
 import XlMembership from '../models/XlMembership.js';
 import { getRazorpay } from '../utils/razorpay.js';
 import { claimSlotCapacity, releaseSlotCapacity, splitAmount, sanitizeBookingForPlayer } from '../utils/bookingEngine.js';
+import { todayIST, plusDaysIST, isPastSlot } from '../utils/bookingTime.js';
 import { generateTicketId } from '../utils/ticket.js';
 import {
   notifySlotBooked,
@@ -242,23 +243,14 @@ const TOKEN_AMOUNT = 500;
 const MAX_SLOTS_PER_ORDER = 6;
 const MAX_ADVANCE_DAYS = 30;
 
-const todayStr = () => new Date().toISOString().split('T')[0];
-const plusDaysStr = (n) => {
-  const d = new Date();
-  d.setDate(d.getDate() + n);
-  return d.toISOString().split('T')[0];
-};
+const todayStr = todayIST;
+const plusDaysStr = (n) => plusDaysIST(n);
 const slotHours = (slot) => {
   const [sh, sm] = slot.startTime.split(':').map(Number);
   const [eh, em] = slot.endTime.split(':').map(Number);
   return Math.max((eh * 60 + em - (sh * 60 + sm)) / 60, 0) || 1;
 };
-const isPastToday = (slot) => {
-  if (slot.date !== todayStr()) return false;
-  const [h, m] = slot.startTime.split(':').map(Number);
-  const now = new Date();
-  return h * 60 + m <= now.getHours() * 60 + now.getMinutes();
-};
+const isPastToday = (slot) => isPastSlot(slot.date, slot.startTime);
 
 // Shared resolver for order + verify — everything re-derived server-side,
 // never trusted from the client body beyond identifying slotIds + payMode.
