@@ -57,6 +57,16 @@ const bookingSchema = new mongoose.Schema(
       enum: ['pending_approval', 'advance_pending', 'advance_paid', 'final_pending', 'completed', 'cancelled', 'refunded'],
       default: 'advance_pending',
     },
+    payoutStatus: {
+      type: String,
+      enum: ['pending', 'transferred', 'received'],
+      default: 'pending',
+    },
+    payoutTransferredAt: { type: Date, default: null },
+    payoutTransferredBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    payoutReceivedAt: { type: Date, default: null },
+    payoutReceivedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    payoutReference: { type: String, default: '' },
     payment: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Payment',

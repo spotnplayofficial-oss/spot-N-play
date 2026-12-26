@@ -8,6 +8,7 @@ import PoolBookingPanel from '../components/PoolBookingPanel';
 import XlArenaBookingPanel from '../components/XlArenaBookingPanel';
 import SocialBadmintonBooking from '../components/SocialBadmintonBooking';
 import CustomPriceModal from '../components/CustomPriceModal';
+import { todayIST, plusDaysIST, isPastSlot } from '../utils/bookingTime';
 import { openCheckout } from '../utils/checkout';
 
 // Arena venues or any venue with booking requests enabled get the exclusive turf
@@ -608,15 +609,14 @@ const GroundDetail = () => {
   // Server already strips stale (past-dated, unbooked) slots from the
   // response, but the wizard should also only ever offer a rolling 7-day
   // window — no dates from further out even if an owner added them.
-  const todayISO = new Date().toISOString().split('T')[0];
-  const maxWindowDate = new Date();
-  maxWindowDate.setDate(maxWindowDate.getDate() + 6);
-  const maxWindowISO = maxWindowDate.toISOString().split('T')[0];
+  const todayISO = todayIST();
+  const maxWindowISO = plusDaysIST(6, todayISO);
 
   const activeSportDoc = ground.sports?.find(s => s._id === activeSportId) || ground.sports?.[0];
 
   const availableSlots = (ground.slots?.filter((s) => !s.isBooked) || []).filter((slot) => {
     if (slot.date < todayISO || slot.date > maxWindowISO) return false;
+    if (isPastSlot(slot.date, slot.startTime)) return false;
     if (ground.sports?.length > 1 && activeSportId && String(slot.sportId) !== String(activeSportId)) return false;
     if (filterDay !== 'all') {
       const day = getDayLabel(slot.date);
@@ -1164,8 +1164,8 @@ const GroundDetail = () => {
                           type="date"
                           value={flexDate}
                           onChange={(e) => { setFlexDate(e.target.value); setFlexStart(''); }}
-                          min={new Date().toISOString().split('T')[0]}
-                          max={new Date(Date.now() + 6 * 86400000).toISOString().split('T')[0]}
+                          min={todayISO}
+                          max={maxWindowISO}
                           className="w-full bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg p-2.5 text-sm outline-none focus:border-yellow-400 transition"
                         />
                         <p className="text-gray-500 text-[10px] mt-1">Bookable up to 7 days ahead</p>
@@ -1181,6 +1181,7 @@ const GroundDetail = () => {
                         >
                           <option value="">{flexDate ? 'Select a Starting Hour' : 'Select a Date first'}</option>
                           {['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'].map(time => {
+                            if (isPastSlot(flexDate, time)) return null;
                             const isBooked = bookedSlots.some(s => s.date === flexDate && s.startTime === time);
                             if (isBooked) return null;
                             const tHour = parseInt(time.split(':')[0]);

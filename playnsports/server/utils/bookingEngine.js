@@ -6,8 +6,9 @@
 // recomputed here from the venue document that's already loaded server-side.
 
 import Ground from '../models/Ground.js';
+import { todayIST, isPastSlot } from './bookingTime.js';
 
-export const todayStr = () => new Date().toISOString().split('T')[0];
+export const todayStr = todayIST;
 
 // Atomically claims `partySize` units of capacity on one slot. The
 // capacity check (bookedCount + partySize <= capacity) happens inside the
@@ -26,7 +27,7 @@ export async function claimSlotCapacity({ groundId, slotId, userId, partySize = 
     if (!ground) return null;
     const slot = ground.slots.id(slotId);
     if (!slot) return null;
-    if (slot.date < todayStr()) return null;
+    if (isPastSlot(slot.date, slot.startTime)) return null;
     if (slot.bookedCount + partySize > slot.capacity) return null;
 
     const res = await Ground.updateOne(

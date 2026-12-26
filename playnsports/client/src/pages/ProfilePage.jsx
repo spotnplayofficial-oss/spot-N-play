@@ -6,6 +6,7 @@ import Navbar from '../components/Navbar';
 import StreakCalendar from "../components/StreakCalendar";
 import SearchableSportSelect from '../components/SearchableSportSelect';
 import { buildInviteText } from '../components/InviteShareButtons';
+import { dataStore } from '../utils/dataStore';
 import { Eye, EyeOff, Lock, ShieldCheck } from 'lucide-react';
 
 /* ─────────────────────────────────────────────
@@ -404,6 +405,16 @@ const ProfilePage = () => {
   const [certLoading, setCertLoading] = useState(false);
   const certInputRef = useRef();
   const avatarMenuRef = useRef();
+  const phoneInputRef = useRef(null);
+  const cityInputRef = useRef(null);
+
+  const jumpToBasicField = (ref) => {
+    setActiveTab('basic');
+    setTimeout(() => {
+      ref.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      ref.current?.focus();
+    }, 80);
+  };
 
   /* ── subscriptions & memberships ── */
   const [subscriptions, setSubscriptions] = useState([]);
@@ -435,9 +446,31 @@ const ProfilePage = () => {
     try {
       const { data } = await API.get('/auth/me');
       if (!data) return;
-      setBasicForm(prev => ({ ...prev, hidePhoneNumber: data.hidePhoneNumber !== false }));
+      setBasicForm(prev => ({
+        ...prev,
+        name: data.name || prev.name,
+        phone: data.phone || prev.phone,
+        hidePhoneNumber: data.hidePhoneNumber !== false,
+        city: data.city || prev.city,
+        state: data.state || prev.state,
+        country: data.country || prev.country || 'India',
+        bio: data.bio || prev.bio,
+        gender: data.gender || prev.gender,
+        dateOfBirth: data.dateOfBirth ? data.dateOfBirth.split('T')[0] : prev.dateOfBirth,
+      }));
       setVerification({ isEmailVerified: !!data.isEmailVerified, isPhoneVerified: !!data.isPhoneVerified });
-      updateUser({ isEmailVerified: !!data.isEmailVerified, isPhoneVerified: !!data.isPhoneVerified });
+      updateUser({
+        name: data.name,
+        phone: data.phone,
+        city: data.city,
+        state: data.state,
+        country: data.country,
+        bio: data.bio,
+        gender: data.gender,
+        dateOfBirth: data.dateOfBirth,
+        isEmailVerified: !!data.isEmailVerified,
+        isPhoneVerified: !!data.isPhoneVerified,
+      });
     } catch {}
   };
 
@@ -491,21 +524,29 @@ const ProfilePage = () => {
 
   const fetchCoachProfile = async () => {
     try {
-      const { data } = await API.get('/coaches/my');
+      const { data } = await API.get('/coaches/me');
       if (data) {
         setCoachData(data);
         setCoachForm({
+          category: data.category || 'coach',
           fullName: data.fullName || '',
           phone: data.phone || '',
           gender: data.gender || '',
           dateOfBirth: data.dateOfBirth ? data.dateOfBirth.split('T')[0] : '',
           city: data.city || '',
           state: data.state || '',
+          sport: data.sport || '',
+          degreeOrLicense: data.degreeOrLicense || '',
+          registrationNumber: data.registrationNumber || '',
+          clinicOrAcademyName: data.clinicOrAcademyName || '',
+          workingHours: data.workingHours || '',
+          languages: data.languages || '',
           bio: data.bio || '',
           certifications: data.certifications || '',
-          hourlyRate: data.hourlyRate || '',
-          experience: data.experience || '',
+          hourlyRate: data.hourlyRate ?? '',
+          experience: data.experience ?? '',
           coachingLevel: data.coachingLevel || '',
+          freeAssessment: Boolean(data.freeAssessment),
         });
       }
     } catch {}
@@ -556,11 +597,11 @@ const ProfilePage = () => {
     try {
       const fd = new FormData();
       fd.append('avatar', avatarFile);
-      const { data } = await API.post('/upload/avatar', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+      const { data } = await API.post('/upload/avatar', fd);
       updateUser({ avatar: data.avatar });
       setAvatarFile(null);
       flash('Avatar updated ✅');
-    } catch { flash('Upload failed', 'error'); }
+    } catch (err) { flash(err.response?.data?.message || 'Upload failed', 'error'); }
     finally { setLoading(false); }
   };
 
@@ -587,12 +628,16 @@ const ProfilePage = () => {
         await API.patch('/users/profile', basicForm);
       }
       updateUser({ ...basicForm });
+      dataStore.invalidate('players:all');
+      dataStore.invalidate('players:public');
       if (phoneChanged) {
         setVerification(prev => ({ ...prev, isPhoneVerified: false }));
         updateUser({ isPhoneVerified: false });
       }
       flash('Profile updated ✅');
-    } catch { flash('Failed to save', 'error'); }
+    } catch (err) {
+      flash(err.response?.data?.message || 'Failed to save', 'error');
+    }
     finally { setLoading(false); }
   };
 
@@ -727,18 +772,21 @@ const ProfilePage = () => {
   // Certificate upload
   const handleCertUpload = async () => {
     if (!certTitle.trim() || !certFile) { flash('Add title and select a file', 'error'); return; }
+    if (certFile.size > 10 * 1024 * 1024) { flash('File size must be under 10 MB', 'error'); return; }
     setCertLoading(true);
     try {
       const fd = new FormData();
       fd.append('certificate', certFile);
-      const { data: uploadData } = await API.post('/upload/certificate', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+      const { data: uploadData } = await API.post('/upload/certificate', fd);
       const { data } = await API.post('/players/certificates', { title: certTitle.trim(), fileUrl: uploadData.fileUrl });
       setCerts(data);
       setCertTitle('');
       setCertFile(null);
       if (certInputRef.current) certInputRef.current.value = '';
       flash('Certificate added ✅');
-    } catch { flash('Upload failed', 'error'); }
+    } catch (err) {
+      flash(err.response?.data?.message || 'Upload failed', 'error');
+    }
     finally { setCertLoading(false); }
   };
 
@@ -754,9 +802,13 @@ const ProfilePage = () => {
   const handleCoachSave = async () => {
     setLoading(true);
     try {
-      await API.patch('/coaches/profile', coachForm);
+      const { data } = await API.put('/coaches/me', coachForm);
+      setCoachData(data);
+      dataStore.invalidate('dashboard:coach:profile');
       flash('Coach profile updated ✅');
-    } catch { flash('Failed to save', 'error'); }
+    } catch (err) {
+      flash(err.response?.data?.message || 'Failed to save', 'error');
+    }
     finally { setLoading(false); }
   };
 
@@ -990,7 +1042,7 @@ const ProfilePage = () => {
         </div>
       )}
 
-      <div className="relative z-10 max-w-5xl mx-auto px-4 py-10">
+      <div className="relative z-10 max-w-5xl mx-auto px-4 py-6 sm:py-8">
         <div className="grid grid-cols-1 lg:grid-cols-[300px_1fr] gap-6">
 
           {/* ════════════ LEFT SIDEBAR ════════════ */}
@@ -1141,17 +1193,42 @@ const ProfilePage = () => {
               <h3 className="font-bebas text-lg tracking-wide text-gray-900 dark:text-white mb-3">QUICK INFO</h3>
               <div className="flex flex-col gap-2">
                 {[
-                  { icon: '📞', label: basicForm.phone || 'Add phone' },
-                  { icon: '📍', label: [basicForm.city, basicForm.state].filter(Boolean).join(', ') || 'Add location' },
+                  {
+                    icon: '📞',
+                    label: basicForm.phone || 'Add phone',
+                    missing: !basicForm.phone,
+                    onClick: () => jumpToBasicField(phoneInputRef),
+                  },
+                  {
+                    icon: '📍',
+                    label: [basicForm.city, basicForm.state].filter(Boolean).join(', ') || 'Add location',
+                    missing: !basicForm.city && !basicForm.state,
+                    onClick: () => jumpToBasicField(cityInputRef),
+                  },
                   { icon: '🌏', label: basicForm.country || 'India' },
                   ...(role === 'player' && sportsArr.length > 0 ? [{ icon: '🏆', label: `${sportsArr.length} sport${sportsArr.length > 1 ? 's' : ''}` }] : []),
                   ...(role === 'player' && certs.length > 0 ? [{ icon: '📜', label: `${certs.length} certificate${certs.length > 1 ? 's' : ''}` }] : []),
                   { icon: '👑', label: `${subCount} Membership${subCount !== 1 ? 's' : ''} (${activeSubCount} Active)` },
                 ].map((item, i) => (
-                  <div key={i} className="flex items-center gap-2.5 text-sm text-gray-600 dark:text-gray-400">
-                    <span className="text-base">{item.icon}</span>
-                    <span className="truncate">{item.label}</span>
-                  </div>
+                  item.onClick ? (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={item.onClick}
+                      className={`flex items-center gap-2.5 text-sm text-left rounded-lg px-1.5 py-1 -mx-1.5 transition-colors cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 ${
+                        item.missing ? 'text-emerald-600 dark:text-green-400 font-medium hover:underline' : 'text-gray-600 dark:text-gray-400'
+                      }`}
+                    >
+                      <span className="text-base">{item.icon}</span>
+                      <span className="truncate flex-1">{item.label}</span>
+                      {item.missing && <span className="text-[11px] opacity-80">+ Add</span>}
+                    </button>
+                  ) : (
+                    <div key={i} className="flex items-center gap-2.5 text-sm text-gray-600 dark:text-gray-400 px-1.5 py-0.5 -mx-1.5">
+                      <span className="text-base">{item.icon}</span>
+                      <span className="truncate">{item.label}</span>
+                    </div>
+                  )
                 ))}
 
                 {/* Subscriptions detail list under Quick Info */}
@@ -1271,7 +1348,7 @@ const ProfilePage = () => {
                   </div>
                   <div className="field-group">
                     <label className="field-label">Phone</label>
-                    <input value={basicForm.phone} onChange={e => setBasicForm(p => ({ ...p, phone: e.target.value }))} className="input-field" placeholder="+91 XXXXX XXXXX" />
+                    <input ref={phoneInputRef} value={basicForm.phone} onChange={e => setBasicForm(p => ({ ...p, phone: e.target.value }))} className="input-field" placeholder="+91 XXXXX XXXXX" />
                     <label className="flex items-center gap-2 mt-1.5 cursor-pointer select-none">
                       <input
                         type="checkbox"
@@ -1301,7 +1378,7 @@ const ProfilePage = () => {
                   </div>
                   <div className="field-group">
                     <label className="field-label">City</label>
-                    <input value={basicForm.city} onChange={e => setBasicForm(p => ({ ...p, city: e.target.value }))} className="input-field" placeholder="Your city" />
+                    <input ref={cityInputRef} value={basicForm.city} onChange={e => setBasicForm(p => ({ ...p, city: e.target.value }))} className="input-field" placeholder="Your city" />
                   </div>
                   <div className="field-group">
                     <label className="field-label">State</label>
@@ -1578,6 +1655,38 @@ const ProfilePage = () => {
                   </div>
                 )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="field-group">
+                    <label className="field-label">Specialist Category</label>
+                    <select value={coachForm.category || 'coach'} onChange={e => setCoachForm(p => ({ ...p, category: e.target.value }))} className="input-field">
+                      <option value="coach">🎓 Sports Coach</option>
+                      <option value="physiotherapist">🩺 Physiotherapist / Medical</option>
+                    </select>
+                  </div>
+                  <div className="field-group">
+                    <label className="field-label">Primary Sport / Specialty</label>
+                    <SearchableSportSelect
+                      value={coachForm.sport || ''}
+                      onChange={s => setCoachForm(p => ({ ...p, sport: s }))}
+                      includeAll={false}
+                      placeholder="Select sport / specialty"
+                    />
+                  </div>
+                  <div className="field-group">
+                    <label className="field-label">Degree / License</label>
+                    <input value={coachForm.degreeOrLicense || ''} onChange={e => setCoachForm(p => ({ ...p, degreeOrLicense: e.target.value }))} className="input-field" placeholder="e.g. MPT Sports / NIS Diploma" />
+                  </div>
+                  <div className="field-group">
+                    <label className="field-label">Council / Reg. Number</label>
+                    <input value={coachForm.registrationNumber || ''} onChange={e => setCoachForm(p => ({ ...p, registrationNumber: e.target.value }))} className="input-field" placeholder="Optional ID" />
+                  </div>
+                  <div className="field-group">
+                    <label className="field-label">Clinic / Academy Name</label>
+                    <input value={coachForm.clinicOrAcademyName || ''} onChange={e => setCoachForm(p => ({ ...p, clinicOrAcademyName: e.target.value }))} className="input-field" placeholder="Clinic or ground name" />
+                  </div>
+                  <div className="field-group">
+                    <label className="field-label">Working Hours</label>
+                    <input value={coachForm.workingHours || ''} onChange={e => setCoachForm(p => ({ ...p, workingHours: e.target.value }))} className="input-field" placeholder="e.g. 6 AM - 10 AM" />
+                  </div>
                   <div className="field-group">
                     <label className="field-label">Experience (years)</label>
                     <input type="number" value={coachForm.experience || ''} onChange={e => setCoachForm(p => ({ ...p, experience: e.target.value }))} className="input-field" placeholder="Years of coaching" />

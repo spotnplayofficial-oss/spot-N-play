@@ -17,6 +17,10 @@ import {
   approveEvent,
   rejectEvent,
 } from './eventController.js';
+import {
+  notifyCoachApproved,
+  notifyCoachRejected,
+} from '../services/notificationService.js';
 
 // ── Venue commission & trial/live mode ────────────────────
 
@@ -148,6 +152,7 @@ const approveCoach = asyncHandler(async (req, res) => {
   coach.rejectionReason = '';
   await coach.save();
   await User.findByIdAndUpdate(coach.user, { role: 'coach' });
+  notifyCoachApproved({ coachId: coach._id, userId: coach.user }).catch(() => {});
   res.json({ message: 'Coach approved ✅', coach });
 });
 
@@ -157,6 +162,7 @@ const rejectCoach = asyncHandler(async (req, res) => {
   coach.status = 'rejected';
   coach.rejectionReason = req.body.reason || 'Application rejected';
   await coach.save();
+  notifyCoachRejected({ coachId: coach._id, userId: coach.user, reason: coach.rejectionReason }).catch(() => {});
   res.json({ message: 'Coach rejected', coach });
 });
 
@@ -368,11 +374,49 @@ const getAllBookings = asyncHandler(async (req, res) => {
   res.json(bookings);
 });
 
+const updateBookingPayoutStatus = asyncHandler(async (req, res) => {
+  const { status, reference } = req.body;
+  if (!['pending', 'transferred', 'received'].includes(status)) {
+    res.status(400);
+    throw new Error('Invalid payout status');
+  }
+
+  const booking = await Booking.findById(req.params.id);
+  if (!booking) {
+    res.status(404);
+    throw new Error('Booking not found');
+  }
+
+  booking.payoutStatus = status;
+  if (typeof reference === 'string' && reference.trim()) {
+    booking.payoutReference = reference.trim().slice(0, 120);
+  }
+  if (status === 'transferred') {
+    booking.payoutTransferredAt = new Date();
+    booking.payoutTransferredBy = req.user._id;
+  } else if (status === 'received') {
+    if (!booking.payoutTransferredAt) {
+      booking.payoutTransferredAt = new Date();
+      booking.payoutTransferredBy = req.user._id;
+    }
+    booking.payoutReceivedAt = new Date();
+    booking.payoutReceivedBy = req.user._id;
+  } else {
+    booking.payoutTransferredAt = null;
+    booking.payoutTransferredBy = null;
+    booking.payoutReceivedAt = null;
+    booking.payoutReceivedBy = null;
+  }
+
+  await booking.save();
+  res.json({ message: `Payout marked as ${status}`, booking });
+});
+
 export {
   getAllCoaches, approveCoach, rejectCoach, getDashboardStats,
   getPendingGrounds, approveGround, rejectGround,
   getPendingSocialBookings, approveSocialBooking, rejectSocialBooking,
-  getAllUsers, toggleUserActive, updateUserRole, getAllBookings,
+  getAllUsers, toggleUserActive, updateUserRole, getAllBookings, updateBookingPayoutStatus,
   getEventsForAdmin, approveEvent, rejectEvent,
   getAllContactMessages, markContactMessageRead,
   setVenueCommission, setVenueMode, deleteVenue, assignVenueOwner,

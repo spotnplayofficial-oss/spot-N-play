@@ -8,6 +8,7 @@ import { dataStore } from '../utils/dataStore';
 import PoolQr from './PoolQr';
 import PoolBookingGuide from './PoolBookingGuide';
 import PoolRules from './PoolRules';
+import { todayIST, plusDaysIST, isPastSlot } from '../utils/bookingTime';
 import { openCheckout } from '../utils/checkout';
 
 const useLocalStyles = () => {
@@ -94,8 +95,8 @@ const toDateStr = (d) => {
   const y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, '0'), day = String(d.getDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
 };
-const todayDate = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
-const addDays = (n) => { const d = todayDate(); d.setDate(d.getDate() + n); return toDateStr(d); };
+const todayDate = () => new Date(`${todayIST()}T00:00:00`);
+const addDays = (n) => plusDaysIST(n);
 const dateLabel = (dateStr) => {
   const offset = Math.round((new Date(`${dateStr}T00:00:00`) - todayDate()) / 86400000);
   if (offset === 0) return 'Today';
@@ -312,7 +313,7 @@ const PoolBookingPanel = ({ ground, user, showMessage }) => {
   const jumpTo = (n) => { if (n < step) setStep(n); };
 
   const handleSlotClick = (slot) => {
-    if (slot.bookedCount >= slot.capacity || slot.expired) return;
+    if (slot.bookedCount >= slot.capacity || slot.expired || isPastSlot(selectedDate, slot.startTime)) return;
     if (slot.category === 'girls_only') {
       setConfirmSlot(slot);
     } else {
@@ -587,14 +588,15 @@ const PoolBookingPanel = ({ ground, user, showMessage }) => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {activePool.slots.map((slot) => {
                     const full = slot.bookedCount >= slot.capacity;
-                    const stateClass = slot.expired ? 'expired' : full ? 'full' : chosenSlot?.startTime === slot.startTime ? 'chosen' : '';
+                    const expired = slot.expired || isPastSlot(selectedDate, slot.startTime);
+                    const stateClass = expired ? 'expired' : full ? 'full' : chosenSlot?.startTime === slot.startTime ? 'chosen' : '';
                     return (
                       <div key={slot.startTime} onClick={() => handleSlotClick(slot)} className={`slot-card ${slot.category === 'girls_only' ? 'girls' : 'general'} ${stateClass}`}>
                         <div className="flex items-center justify-between mb-1.5">
                           <span className="font-semibold text-sm flex items-center gap-1.5"><Clock size={13} className="text-gray-400" />{fmtTime(slot.startTime)} – {fmtTime(slot.endTime)}</span>
                           <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${slot.category === 'girls_only' ? 'badge-girls' : 'badge-general'}`}>{slot.category === 'girls_only' ? 'Girls Only' : 'General'}</span>
                         </div>
-                        {slot.expired ? <span className="badge-expired text-[10px] px-2 py-0.5 rounded-full font-medium inline-block">Expired</span> : <p className="text-xs text-gray-500">{full ? 'Fully booked' : `${slot.capacity - slot.bookedCount} spots left of ${slot.capacity}`}</p>}
+                        {expired ? <span className="badge-expired text-[10px] px-2 py-0.5 rounded-full font-medium inline-block">Expired</span> : <p className="text-xs text-gray-500">{full ? 'Fully booked' : `${slot.capacity - slot.bookedCount} spots left of ${slot.capacity}`}</p>}
                       </div>
                     );
                   })}
@@ -709,14 +711,15 @@ const PoolBookingPanel = ({ ground, user, showMessage }) => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {activePool.slots.map((slot) => {
                     const full = slot.bookedCount >= slot.capacity;
-                    const stateClass = slot.expired ? 'expired' : full ? 'full' : chosenSlot?.startTime === slot.startTime ? 'chosen' : '';
+                    const expired = slot.expired || isPastSlot(selectedDate, slot.startTime);
+                    const stateClass = expired ? 'expired' : full ? 'full' : chosenSlot?.startTime === slot.startTime ? 'chosen' : '';
                     return (
                       <div key={slot.startTime} onClick={() => handleSlotClick(slot)} className={`slot-card ${slot.category === 'girls_only' ? 'girls' : 'general'} ${stateClass}`}>
                         <div className="flex items-center justify-between mb-1.5">
                           <span className="font-semibold text-sm flex items-center gap-1.5"><Clock size={13} className="text-gray-400" />{fmtTime(slot.startTime)} – {fmtTime(slot.endTime)}</span>
                           <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${slot.category === 'girls_only' ? 'badge-girls' : 'badge-general'}`}>{slot.category === 'girls_only' ? 'Girls Only' : 'General'}</span>
                         </div>
-                        {slot.expired ? <span className="badge-expired text-[10px] px-2 py-0.5 rounded-full font-medium inline-block">Expired</span> : <p className="text-xs text-gray-500">{full ? 'Fully booked' : `${slot.capacity - slot.bookedCount} spots left of ${slot.capacity}`}</p>}
+                        {expired ? <span className="badge-expired text-[10px] px-2 py-0.5 rounded-full font-medium inline-block">Expired</span> : <p className="text-xs text-gray-500">{full ? 'Fully booked' : `${slot.capacity - slot.bookedCount} spots left of ${slot.capacity}`}</p>}
                       </div>
                     );
                   })}

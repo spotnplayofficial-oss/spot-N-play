@@ -1,7 +1,8 @@
 import PoolConfig from '../models/PoolConfig.js';
 import PoolBookingSlot from '../models/PoolBookingSlot.js';
+import { todayIST, plusDaysIST, isPastSlot } from './bookingTime.js';
 
-export const todayStr = () => new Date().toISOString().split('T')[0];
+export const todayStr = todayIST;
 
 // How many days ahead a player is allowed to book (today counts as day 0).
 export const MAX_ADVANCE_DAYS = 7;
@@ -10,25 +11,15 @@ export const MAX_ADVANCE_DAYS = 7;
 // that's one 10-person booking or several smaller ones added up.
 export const MAX_DAILY_HEADCOUNT = 10;
 
-// "HH:MM" right now, in the server's local time — used only to tell whether
-// a slot on TODAY has already started. Dates in the future are never
-// affected by this; a slot's expiry only exists relative to today.
-const nowTimeStr = () => {
-  const d = new Date();
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-};
-
 // A slot is bookable only up until it actually starts — once the clock
-// passes its startTime on today's date, it's expired, not just "full".
+// passes its startTime on today's date (IST), it's expired, not just "full".
 // Anything on a future date is never expired.
-export const isSlotExpired = (date, startTime) => date === todayStr() && startTime <= nowTimeStr();
+export const isSlotExpired = (date, startTime) => isPastSlot(date, startTime);
 
 export const isWithinBookingWindow = (date) => {
-  const today = todayStr();
+  const today = todayIST();
   if (date < today) return false;
-  const maxDate = new Date();
-  maxDate.setDate(maxDate.getDate() + MAX_ADVANCE_DAYS);
-  return date <= maxDate.toISOString().split('T')[0];
+  return date <= plusDaysIST(MAX_ADVANCE_DAYS, today);
 };
 
 export const getOrCreateConfig = async (groundId) => {

@@ -3,7 +3,7 @@ import {
   getAllCoaches, approveCoach, rejectCoach, getDashboardStats,
   getPendingGrounds, approveGround, rejectGround,
   getPendingSocialBookings, approveSocialBooking, rejectSocialBooking,
-  getAllUsers, toggleUserActive, updateUserRole, getAllBookings,
+  getAllUsers, toggleUserActive, updateUserRole, getAllBookings, updateBookingPayoutStatus,
   getEventsForAdmin, approveEvent, rejectEvent,
   getAllContactMessages, markContactMessageRead,
   setVenueCommission, setVenueMode, deleteVenue, assignVenueOwner,
@@ -57,6 +57,7 @@ router.patch('/users/:id/role', ...admin, updateUserRole);
 
 // Bookings
 router.get('/bookings', ...admin, getAllBookings);
+router.patch('/bookings/:id/payout-status', ...admin, updateBookingPayoutStatus);
 
 // Venue commission split & trial→live switch
 router.patch('/grounds/:id/commission', ...admin, setVenueCommission);

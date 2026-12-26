@@ -57,6 +57,7 @@ const Navbar = () => {
 
   const handleLogout = () => { logout(); navigate('/login'); };
   const isActive = (path) => location.pathname === path;
+  const isTransparentHero = (location.pathname === '/' || location.pathname === '/shop') && !scrolled;
 
   const NavLink = ({ to, children }) => (
     <Link
@@ -73,7 +74,11 @@ const Navbar = () => {
   return (
     <>
       <nav
-        className="fixed top-0 left-0 right-0 z-50 font-dm nav-animate transition-all duration-300 bg-transparent"
+        className={`fixed top-0 left-0 right-0 z-50 font-dm nav-animate transition-all duration-300 ${
+          isTransparentHero
+            ? 'bg-transparent'
+            : 'bg-white/90 dark:bg-[#060606]/90 backdrop-blur-xl border-b border-black/5 dark:border-white/10 shadow-sm'
+        }`}
       >
         {/* Full-width, no max-width cap — logo hard left, profile hard right */}
         <div className="w-full px-6 xl:px-14 py-4 flex items-center justify-between gap-4">
@@ -97,6 +102,7 @@ const Navbar = () => {
                 <NavLink to="/venues">Venues</NavLink>
                 <NavLink to="/coaches">Coaches</NavLink>
                 <NavLink to="/chat">Chat</NavLink>
+                <NavLink to="/shop">Shop</NavLink>
                 <NavLink to="/events">Events</NavLink>
                 <NavLink to="/esports/events">Esports</NavLink>
               </>
@@ -192,6 +198,7 @@ const Navbar = () => {
                   <Link to="/venues" className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-all"><span>🏢</span> Venues</Link>
                   <Link to="/coaches" className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-all"><span>🏋️</span> Coaches</Link>
                   <Link to="/chat" className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-all"><span>💬</span> Chat</Link>
+                  <Link to="/shop" className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-all"><span>🛍️</span> Shop</Link>
                   <Link to="/events" className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-all"><span>📅</span> Events</Link>
                   <Link to="/esports/events" className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-all"><span>🎮</span> Esports</Link>
 
@@ -232,7 +239,7 @@ const Navbar = () => {
         </div>
       )}
 
-      <div className="h-[65px]" />
+      <div className="h-[76px]" />
     </>
   );
 };

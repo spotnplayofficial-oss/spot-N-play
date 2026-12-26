@@ -9,6 +9,7 @@ import { dataStore } from '../utils/dataStore';
 import SearchableSportSelect from '../components/SearchableSportSelect';
 import DashboardStatCard from '../components/DashboardStatCard';
 import CustomPriceModal from '../components/CustomPriceModal';
+import OwnerRevenueCalendar from '../components/OwnerRevenueCalendar';
 
 const GroundOwnerDashboard = () => {
   const { user } = useAuth();
@@ -139,7 +140,7 @@ const GroundOwnerDashboard = () => {
   useEffect(() => {
     const style = document.createElement('style');
     style.textContent = `
-      @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600;700&display=swap');
+      /* Fonts loaded globally in index.html */
       .font-bebas { font-family: 'Bebas Neue', cursive !important; }
 
       @keyframes fadeUp {
@@ -169,11 +170,11 @@ const GroundOwnerDashboard = () => {
       .animate-spin { animation: spin 1s linear infinite; }
 
       .shimmer-text {
-        background: linear-gradient(90deg, #4ade80, #86efac, #4ade80);
+        background: none;
         background-size: 200% auto;
         -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        animation: shimmer 3s linear infinite;
+        -webkit-text-fill-color: currentColor;
+        animation: none;
       }
 
       .grid-dots {
@@ -611,7 +612,7 @@ const GroundOwnerDashboard = () => {
     await fetchGrounds();
   };
 
-    const [togglingRequests, setTogglingRequests] = useState(false);
+  const [togglingRequests, setTogglingRequests] = useState(false);
   const [requestFilter, setRequestFilter] = useState('all');
 
   const handleToggleBookingRequests = async (ground) => {
@@ -711,11 +712,10 @@ const GroundOwnerDashboard = () => {
       )}
 
       {message && (
-        <div className={`fixed top-20 left-1/2 -translate-x-1/2 z-50 animate-slideIn px-5 py-3 rounded-2xl text-sm font-medium flex items-center gap-2 shadow-2xl whitespace-nowrap ${
-          messageType === 'success'
-            ? 'bg-green-400/15 border border-green-400/25 text-green-400'
-            : 'bg-red-400/15 border border-red-400/25 text-red-400'
-        }`}>
+        <div className={`fixed top-20 left-1/2 -translate-x-1/2 z-50 animate-slideIn px-5 py-3 rounded-2xl text-sm font-medium flex items-center gap-2 shadow-2xl whitespace-nowrap ${messageType === 'success'
+          ? 'bg-green-400/15 border border-green-400/25 text-green-400'
+          : 'bg-red-400/15 border border-red-400/25 text-red-400'
+          }`}>
           {messageType === 'success' ? '✅' : '⚠️'} {message}
         </div>
       )}
@@ -726,10 +726,10 @@ const GroundOwnerDashboard = () => {
         <div className="animate-fadeUp-1 flex items-start justify-between flex-wrap gap-4 mb-8">
           <div>
             <p className="text-green-400 text-xs uppercase tracking-[0.3em] mb-1">Ground Owner</p>
-            <h1 className="font-bebas text-5xl tracking-wide shimmer-text">
+            <h1 className="font-bebas text-5xl tracking-wide text-gray-900 dark:text-white">
               {user?.name?.split(' ')[0]}'S DASHBOARD
             </h1>
-            <p className="text-gray-600 text-sm mt-1">Manage your grounds and track bookings 🏟️</p>
+            <p className="text-gray-500 text-sm mt-1">Manage your grounds and track bookings.</p>
           </div>
           <Link to="/profile" className="w-10 h-10 rounded-full overflow-hidden border border-black/10 dark:border-white/10 hover:border-green-400/30 transition-colors flex-shrink-0">
             {user?.avatar ? (
@@ -772,7 +772,7 @@ const GroundOwnerDashboard = () => {
             icon="money"
             label="Est. Revenue"
             value={`₹${totalRevenue.toLocaleString('en-IN')}`}
-            subtitle="From active booked slots"
+            subtitle="Monthly calendar & payouts"
             color="purple"
             onClick={() => setActiveTab('bookings')}
           />
@@ -844,8 +844,8 @@ const GroundOwnerDashboard = () => {
                               ⚡ {ground.customPricePerHour > 0
                                 ? `₹${ground.customPricePerHour}/hr`
                                 : ground.customSubscriptionPricing?.oneMonth > 0
-                                ? `₹${ground.customSubscriptionPricing.oneMonth}/mo`
-                                : 'Custom'} <span className="text-[9px] opacity-80 font-normal">Custom</span>
+                                  ? `₹${ground.customSubscriptionPricing.oneMonth}/mo`
+                                  : 'Custom'} <span className="text-[9px] opacity-80 font-normal">Custom</span>
                             </span>
                           ) : ground.isSocial ? (
                             <span className="text-emerald-400">Free</span>
@@ -893,11 +893,10 @@ const GroundOwnerDashboard = () => {
                 { id: 'grounds', label: '📋 Overview' },
                 {
                   id: 'requests',
-                  label: `📨 Booking Requests${
-                    groundBookings.filter((b) => b.status === 'pending_approval').length > 0
-                      ? ` (${groundBookings.filter((b) => b.status === 'pending_approval').length})`
-                      : ''
-                  }`,
+                  label: `📨 Booking Requests${groundBookings.filter((b) => b.status === 'pending_approval').length > 0
+                    ? ` (${groundBookings.filter((b) => b.status === 'pending_approval').length})`
+                    : ''
+                    }`,
                 },
                 ...(!selectedGround || selectedGround.venueMode === 'live' || !selectedGround.venueMode ? [
                   { id: 'bookings', label: `📅 Bookings${selectedGround ? ` (${groundBookings.length})` : ''}` },
@@ -905,6 +904,7 @@ const GroundOwnerDashboard = () => {
                 ] : [
                   { id: 'leads', label: `${selectedGround.venueMode === 'interest' ? '👀' : '🎟️'} Leads (${venueLeads.filter(l => l.venue?._id === selectedGround._id).length})` },
                 ]),
+                { id: 'revenue', label: '💰 Revenue' },
                 { id: 'create', label: isEditing ? '✏️ Edit Ground' : '🏟️ New Ground' },
               ].map((tab) => (
                 <button key={tab.id} onClick={() => setActiveTab(tab.id)}
@@ -942,11 +942,10 @@ const GroundOwnerDashboard = () => {
 
                       <div className="revenue-card mb-4">
                         {selectedGround.approvalStatus !== 'approved' && (
-                          <div className={`mb-4 px-4 py-3 rounded-xl text-sm font-semibold flex items-center gap-2 ${
-                            selectedGround.approvalStatus === 'pending'
-                              ? 'bg-yellow-400/10 border border-yellow-400/20 text-yellow-400'
-                              : 'bg-red-400/10 border border-red-400/20 text-red-400'
-                          }`}>
+                          <div className={`mb-4 px-4 py-3 rounded-xl text-sm font-semibold flex items-center gap-2 ${selectedGround.approvalStatus === 'pending'
+                            ? 'bg-yellow-400/10 border border-yellow-400/20 text-yellow-400'
+                            : 'bg-red-400/10 border border-red-400/20 text-red-400'
+                            }`}>
                             {selectedGround.approvalStatus === 'pending' ? '⏳ Awaiting admin approval — ground is not visible to players yet' : `❌ Rejected${selectedGround.rejectionReason ? `: ${selectedGround.rejectionReason}` : ''}`}
                           </div>
                         )}
@@ -986,11 +985,10 @@ const GroundOwnerDashboard = () => {
                                   type="button"
                                   disabled={togglingRequests}
                                   onClick={() => handleToggleBookingRequests(selectedGround)}
-                                  className={`px-3.5 py-1.5 rounded-xl font-bold text-xs transition-all shadow-sm flex items-center gap-1.5 ${
-                                    selectedGround.bookingRequestsEnabled
-                                      ? 'bg-purple-500 hover:bg-purple-400 text-white'
-                                      : 'bg-black/20 dark:bg-white/10 hover:bg-black/30 dark:hover:bg-white/20 text-gray-700 dark:text-gray-300'
-                                  }`}
+                                  className={`px-3.5 py-1.5 rounded-xl font-bold text-xs transition-all shadow-sm flex items-center gap-1.5 ${selectedGround.bookingRequestsEnabled
+                                    ? 'bg-purple-500 hover:bg-purple-400 text-white'
+                                    : 'bg-black/20 dark:bg-white/10 hover:bg-black/30 dark:hover:bg-white/20 text-gray-700 dark:text-gray-300'
+                                    }`}
                                 >
                                   {togglingRequests ? 'Updating…' : selectedGround.bookingRequestsEnabled ? '✓ Requests ON' : 'Turn ON Requests'}
                                 </button>
@@ -1039,11 +1037,10 @@ const GroundOwnerDashboard = () => {
                                   type="button"
                                   disabled={updatingPricing}
                                   onClick={() => handleTogglePricingPreference(selectedGround, 'normal')}
-                                  className={`px-3 py-1.5 rounded-lg font-bold transition-all ${
-                                    (selectedGround.pricingPreference || 'normal') === 'normal'
-                                      ? 'bg-emerald-500 text-black shadow-md'
-                                      : 'text-gray-400 hover:text-white'
-                                  }`}
+                                  className={`px-3 py-1.5 rounded-lg font-bold transition-all ${(selectedGround.pricingPreference || 'normal') === 'normal'
+                                    ? 'bg-emerald-500 text-black shadow-md'
+                                    : 'text-gray-400 hover:text-white'
+                                    }`}
                                 >
                                   Normal Price
                                 </button>
@@ -1051,11 +1048,10 @@ const GroundOwnerDashboard = () => {
                                   type="button"
                                   disabled={updatingPricing}
                                   onClick={() => handleTogglePricingPreference(selectedGround, 'custom')}
-                                  className={`px-3 py-1.5 rounded-lg font-bold transition-all ${
-                                    selectedGround.pricingPreference === 'custom'
-                                      ? 'bg-amber-400 text-black shadow-md'
-                                      : 'text-gray-400 hover:text-white'
-                                  }`}
+                                  className={`px-3 py-1.5 rounded-lg font-bold transition-all ${selectedGround.pricingPreference === 'custom'
+                                    ? 'bg-amber-400 text-black shadow-md'
+                                    : 'text-gray-400 hover:text-white'
+                                    }`}
                                 >
                                   Custom Price
                                 </button>
@@ -1069,14 +1065,14 @@ const GroundOwnerDashboard = () => {
                               >
                                 <span>⚡ Custom Price</span>
                                 {selectedGround.customPricePerHour > 0 ? (
-                                    <span className="text-[10px] bg-black/20 text-black px-1.5 py-0.2 rounded font-black">
-                                      ₹{selectedGround.customPricePerHour}/hr
-                                    </span>
-                                  ) : selectedGround.customSubscriptionPricing?.oneMonth > 0 ? (
-                                    <span className="text-[10px] bg-black/20 text-black px-1.5 py-0.2 rounded font-black">
-                                      ₹{selectedGround.customSubscriptionPricing.oneMonth}/mo
-                                    </span>
-                                  ) : null}
+                                  <span className="text-[10px] bg-black/20 text-black px-1.5 py-0.2 rounded font-black">
+                                    ₹{selectedGround.customPricePerHour}/hr
+                                  </span>
+                                ) : selectedGround.customSubscriptionPricing?.oneMonth > 0 ? (
+                                  <span className="text-[10px] bg-black/20 text-black px-1.5 py-0.2 rounded font-black">
+                                    ₹{selectedGround.customSubscriptionPricing.oneMonth}/mo
+                                  </span>
+                                ) : null}
                               </button>
                             </div>
                           </div>
@@ -1089,9 +1085,9 @@ const GroundOwnerDashboard = () => {
                             {selectedGround.pricingPreference === 'custom' ? (
                               <span className="text-amber-400 font-bold">
                                 Custom (
-                                  {selectedGround.customPricePerHour > 0
-                                    ? `₹${selectedGround.customPricePerHour}/hr`
-                                    : selectedGround.customSubscriptionPricing?.oneMonth > 0
+                                {selectedGround.customPricePerHour > 0
+                                  ? `₹${selectedGround.customPricePerHour}/hr`
+                                  : selectedGround.customSubscriptionPricing?.oneMonth > 0
                                     ? `₹${selectedGround.customSubscriptionPricing.oneMonth}/mo sub`
                                     : 'Active'}
                                 )
@@ -1116,11 +1112,11 @@ const GroundOwnerDashboard = () => {
                             {selectedGround.isSocial && selectedGround.pricingPreference !== 'custom'
                               ? '—'
                               : `₹${(
-                                  (selectedGround.slots?.filter(s => s.isBooked).length || 0) *
-                                  (selectedGround.pricingPreference === 'custom' && selectedGround.customPricePerHour > 0
-                                    ? selectedGround.customPricePerHour
-                                    : (selectedGround.pricePerHour || 0))
-                                ).toLocaleString('en-IN')}`}
+                                (selectedGround.slots?.filter(s => s.isBooked).length || 0) *
+                                (selectedGround.pricingPreference === 'custom' && selectedGround.customPricePerHour > 0
+                                  ? selectedGround.customPricePerHour
+                                  : (selectedGround.pricePerHour || 0))
+                              ).toLocaleString('en-IN')}`}
                           </span>
                         </div>
                       </div>
@@ -1148,16 +1144,16 @@ const GroundOwnerDashboard = () => {
                         {!selectedGround.slots?.length ? (
                           <p className="text-gray-600 text-sm text-center py-4">No slots added yet</p>
                         ) : selectedGround.slots
-                            .slice()
-                            .sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime))
-                            .map((slot, i) => (
-                          <div key={i} className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs ${slot.isBooked ? 'bg-red-400/5 border border-red-400/10' : 'bg-green-400/5 border border-green-400/10'}`}>
-                            <span className="text-gray-600 dark:text-gray-400">📅 {slot.date} · {slot.startTime} — {slot.endTime}</span>
-                            <span className={slot.isBooked ? 'text-red-400' : 'text-green-400'}>
-                              {slot.isBooked ? '🔴 Booked' : '🟢 Free'}
-                            </span>
-                          </div>
-                        ))}
+                          .slice()
+                          .sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime))
+                          .map((slot, i) => (
+                            <div key={i} className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs ${slot.isBooked ? 'bg-red-400/5 border border-red-400/10' : 'bg-green-400/5 border border-green-400/10'}`}>
+                              <span className="text-gray-600 dark:text-gray-400">📅 {slot.date} · {slot.startTime} — {slot.endTime}</span>
+                              <span className={slot.isBooked ? 'text-red-400' : 'text-green-400'}>
+                                {slot.isBooked ? '🔴 Booked' : '🟢 Free'}
+                              </span>
+                            </div>
+                          ))}
                       </div>
                     </div>
                   </>
@@ -1226,11 +1222,10 @@ const GroundOwnerDashboard = () => {
                               </p>
                             </div>
                           </div>
-                          <span className={`text-[11px] font-bold px-2 py-1 rounded-full flex-shrink-0 ${
-                            lead.status === 'checked_in' ? 'bg-green-400/10 text-green-500 dark:text-green-400 border border-green-400/20'
+                          <span className={`text-[11px] font-bold px-2 py-1 rounded-full flex-shrink-0 ${lead.status === 'checked_in' ? 'bg-green-400/10 text-green-500 dark:text-green-400 border border-green-400/20'
                             : lead.status === 'expired' ? 'bg-gray-400/10 text-gray-500 border border-gray-400/20'
-                            : 'bg-yellow-400/10 text-yellow-500 dark:text-yellow-400 border border-yellow-400/20'
-                          }`}>
+                              : 'bg-yellow-400/10 text-yellow-500 dark:text-yellow-400 border border-yellow-400/20'
+                            }`}>
                             {lead.status === 'checked_in' ? '✅ Checked In' : lead.status === 'expired' ? 'Expired' : lead.type === 'interest' ? '👀 Interested' : '🎟️ Interested'}
                           </span>
                         </div>
@@ -1269,12 +1264,12 @@ const GroundOwnerDashboard = () => {
                 requestFilter === 'pending'
                   ? pendingReqs
                   : requestFilter === 'approved'
-                  ? approvedReqs
-                  : requestFilter === 'paid'
-                  ? paidReqs
-                  : requestFilter === 'declined'
-                  ? declinedReqs
-                  : allReqs;
+                    ? approvedReqs
+                    : requestFilter === 'paid'
+                      ? paidReqs
+                      : requestFilter === 'declined'
+                        ? declinedReqs
+                        : allReqs;
 
               return (
                 <div className="glass-card animate-cardIn">
@@ -1307,22 +1302,20 @@ const GroundOwnerDashboard = () => {
                               setSelectedGround(g);
                               if (!gPool) fetchGroundBookings(g._id);
                             }}
-                            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 flex-shrink-0 cursor-pointer ${
-                              isSel
-                                ? 'bg-purple-500 text-white shadow-md'
-                                : 'bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 text-gray-400 hover:text-white'
-                            }`}
+                            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 flex-shrink-0 cursor-pointer ${isSel
+                              ? 'bg-purple-500 text-white shadow-md'
+                              : 'bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 text-gray-400 hover:text-white'
+                              }`}
                           >
                             <span>🏟️ {g.name}</span>
                             {gPool ? (
                               <span className="text-[10px] opacity-60">Pool</span>
                             ) : (
                               <span
-                                className={`text-[9px] px-1.5 py-0.2 rounded font-black ${
-                                  g.bookingRequestsEnabled
-                                    ? 'bg-purple-300 text-purple-950'
-                                    : 'bg-emerald-400 text-black'
-                                }`}
+                                className={`text-[9px] px-1.5 py-0.2 rounded font-black ${g.bookingRequestsEnabled
+                                  ? 'bg-purple-300 text-purple-950'
+                                  : 'bg-emerald-400 text-black'
+                                  }`}
                               >
                                 {g.bookingRequestsEnabled ? 'ON (6 Stg)' : 'OFF (5 Stg)'}
                               </span>
@@ -1369,11 +1362,10 @@ const GroundOwnerDashboard = () => {
                             type="button"
                             disabled={togglingRequests}
                             onClick={() => handleToggleBookingRequests(targetGround)}
-                            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all shadow-md flex items-center gap-2 cursor-pointer ${
-                              targetGround.bookingRequestsEnabled
-                                ? 'bg-purple-500 hover:bg-purple-400 text-white ring-2 ring-purple-400/40'
-                                : 'bg-emerald-500 hover:bg-emerald-400 text-black ring-2 ring-emerald-400/40'
-                            }`}
+                            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all shadow-md flex items-center gap-2 cursor-pointer ${targetGround.bookingRequestsEnabled
+                              ? 'bg-purple-500 hover:bg-purple-400 text-white ring-2 ring-purple-400/40'
+                              : 'bg-emerald-500 hover:bg-emerald-400 text-black ring-2 ring-emerald-400/40'
+                              }`}
                           >
                             {togglingRequests ? (
                               'Updating…'
@@ -1404,13 +1396,12 @@ const GroundOwnerDashboard = () => {
                             key={f.id}
                             type="button"
                             onClick={() => setRequestFilter(f.id)}
-                            className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
-                              requestFilter === f.id
-                                ? 'bg-purple-500 text-white shadow-md'
-                                : f.highlight
+                            className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${requestFilter === f.id
+                              ? 'bg-purple-500 text-white shadow-md'
+                              : f.highlight
                                 ? 'bg-yellow-400/15 text-yellow-400 border border-yellow-400/30 hover:bg-yellow-400/25'
                                 : 'bg-black/5 dark:bg-white/5 text-gray-500 hover:text-gray-900 dark:hover:text-white border border-black/5 dark:border-white/5'
-                            }`}
+                              }`}
                           >
                             {f.label}
                           </button>
@@ -1500,6 +1491,13 @@ const GroundOwnerDashboard = () => {
                 </div>
               );
             })()}
+
+            {/* REVENUE & PAYOUTS CALENDAR TAB */}
+            {activeTab === 'revenue' && (
+              <div className="animate-cardIn">
+                <OwnerRevenueCalendar showMessage={showMessage} />
+              </div>
+            )}
 
             {/* BOOKINGS TAB */}
             {activeTab === 'bookings' && (
@@ -1658,11 +1656,10 @@ const GroundOwnerDashboard = () => {
                             key={t.id}
                             type="button"
                             onClick={() => handleVenueTypeChange(t.id)}
-                            className={`p-3 rounded-xl border text-left transition-all ${
-                              active
-                                ? 'bg-green-400/10 border-green-400 text-green-400 shadow-sm'
-                                : 'bg-black/5 dark:bg-white/5 border-black/10 dark:border-white/10 text-gray-500 hover:border-green-400/30'
-                            }`}
+                            className={`p-3 rounded-xl border text-left transition-all ${active
+                              ? 'bg-green-400/10 border-green-400 text-green-400 shadow-sm'
+                              : 'bg-black/5 dark:bg-white/5 border-black/10 dark:border-white/10 text-gray-500 hover:border-green-400/30'
+                              }`}
                           >
                             <div className="text-xl mb-1">{t.icon}</div>
                             <p className="text-xs font-bold text-gray-900 dark:text-white leading-tight">{t.label}</p>
@@ -1716,11 +1713,10 @@ const GroundOwnerDashboard = () => {
                               key={m.id}
                               type="button"
                               onClick={() => setGroundForm({ ...groundForm, schedulePreset: m.id })}
-                              className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                                active
-                                  ? 'bg-green-400/10 border-green-400 text-green-400 shadow-sm'
-                                  : 'bg-black/5 dark:bg-white/5 border-black/10 dark:border-white/10 text-gray-500 hover:border-green-400/30'
-                              }`}
+                              className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${active
+                                ? 'bg-green-400/10 border-green-400 text-green-400 shadow-sm'
+                                : 'bg-black/5 dark:bg-white/5 border-black/10 dark:border-white/10 text-gray-500 hover:border-green-400/30'
+                                }`}
                             >
                               <p className="text-xs font-bold text-gray-900 dark:text-white leading-tight">{m.label}</p>
                               <p className="text-[11px] font-semibold text-green-400 mt-0.5">{m.hours}</p>
@@ -1748,22 +1744,20 @@ const GroundOwnerDashboard = () => {
                           <button
                             type="button"
                             onClick={() => setGroundForm({ ...groundForm, pricingPreference: 'normal' })}
-                            className={`px-3 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1.5 ${
-                              groundForm.pricingPreference === 'normal'
-                                ? 'bg-emerald-500 text-black shadow-md'
-                                : 'text-gray-400 hover:text-white'
-                            }`}
+                            className={`px-3 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1.5 ${groundForm.pricingPreference === 'normal'
+                              ? 'bg-emerald-500 text-black shadow-md'
+                              : 'text-gray-400 hover:text-white'
+                              }`}
                           >
                             <span>🏷️ Normal Pricing</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => setGroundForm({ ...groundForm, pricingPreference: 'custom' })}
-                            className={`px-3 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1.5 ${
-                              groundForm.pricingPreference === 'custom'
-                                ? 'bg-amber-400 text-black shadow-md'
-                                : 'text-gray-400 hover:text-white'
-                            }`}
+                            className={`px-3 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1.5 ${groundForm.pricingPreference === 'custom'
+                              ? 'bg-amber-400 text-black shadow-md'
+                              : 'text-gray-400 hover:text-white'
+                              }`}
                           >
                             <span>⚡ Custom Pricing</span>
                           </button>

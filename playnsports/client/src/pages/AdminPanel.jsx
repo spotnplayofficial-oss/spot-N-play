@@ -217,6 +217,16 @@ const AdminPanel = () => {
     catch { flash('Failed', 'error'); }
   };
 
+  const handleBookingPayout = async (id, status) => {
+    try {
+      const { data } = await API.patch(`/admin/bookings/${id}/payout-status`, { status });
+      flash(data.message || `Payout marked as ${status}`);
+      fetchAllBookings();
+    } catch (err) {
+      flash(err.response?.data?.message || 'Failed to update payout status', 'error');
+    }
+  };
+
   // User actions — now properly await and surface errors
   const handleToggleUser = async (id) => {
     // Optimistic update for instant feedback
@@ -667,13 +677,29 @@ const AdminPanel = () => {
                         : <div className="w-12 h-12 rounded-xl bg-green-400/10 border border-green-400/20 flex items-center justify-center text-green-400 font-bold flex-shrink-0">{coach.fullName?.charAt(0)}</div>
                       }
                       <div className="flex-1 min-w-0">
-                        <p className="text-gray-900 dark:text-white font-semibold truncate">{coach.fullName}</p>
-                        <p className="text-gray-500 text-xs">@{coach.username} · {coach.user?.email}</p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-gray-900 dark:text-white font-semibold truncate">{coach.fullName}</p>
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                            coach.category === 'physiotherapist'
+                              ? 'bg-cyan-400/10 text-cyan-400 border-cyan-400/25'
+                              : 'bg-green-400/10 text-green-400 border-green-400/25'
+                          }`}>
+                            {coach.category === 'physiotherapist' ? '🩺 Physio / Medical' : '🎓 Coach'}
+                          </span>
+                        </div>
+                        <p className="text-gray-500 text-xs">
+                          @{coach.username} · {coach.user?.email}
+                          {coach.degreeOrLicense ? ` · ${coach.degreeOrLicense}` : ''}
+                          {coach.registrationNumber ? ` · Reg: ${coach.registrationNumber}` : ''}
+                        </p>
                         <div className="flex flex-wrap gap-1.5 mt-1.5">
                           <span className="badge bg-black/5 dark:bg-white/5 border-black/8 dark:border-white/8 text-gray-600 dark:text-gray-400 capitalize">{SPORT_EMOJI[coach.sport]} {coach.sport}</span>
                           <span className="badge bg-black/5 dark:bg-white/5 border-black/8 dark:border-white/8 text-gray-600 dark:text-gray-400 capitalize">{coach.coachingLevel}</span>
                           <span className="badge bg-black/5 dark:bg-white/5 border-black/8 dark:border-white/8 text-gray-600 dark:text-gray-400">{coach.experience} yrs · 📍 {coach.city}</span>
                         </div>
+                        {Array.isArray(coach.specializations) && coach.specializations.length > 0 && (
+                          <p className="text-gray-500 text-xs mt-1 truncate">Focus: {coach.specializations.join(', ')}</p>
+                        )}
                         {coach.bio && <p className="text-gray-500 text-xs mt-1 line-clamp-1">{coach.bio}</p>}
                         {coach.rejectionReason && <p className="text-red-400 text-xs mt-1">Reason: {coach.rejectionReason}</p>}
                       </div>
@@ -805,12 +831,42 @@ const AdminPanel = () => {
                         <p className="text-gray-400 text-xs mt-0.5">👤 {b.player?.name} · {b.player?.email}</p>
                         <p className="text-gray-400 text-xs">📅 {b.date} · ⏰ {b.startTime} — {b.endTime}</p>
                       </div>
-                      <div className="flex items-center gap-4 flex-shrink-0">
+                      <div className="flex items-center gap-4 flex-shrink-0 flex-wrap justify-end">
                         {b.totalPrice > 0 && (
                           <div className="text-right">
-                            <p className="text-gray-500 text-xs">Total</p>
-                            <p className="text-green-400 font-bold text-sm">₹{b.totalPrice}</p>
+                            <p className="text-gray-500 text-xs">Total / Owner Payout</p>
+                            <p className="text-green-400 font-bold text-sm">
+                              ₹{b.totalPrice} · Net ₹{b.ownerPayout > 0 ? b.ownerPayout : Math.max(0, b.totalPrice - (b.platformCommission || 0))}
+                            </p>
+                            <p className={`text-[10px] font-bold uppercase ${
+                              b.payoutStatus === 'received'
+                                ? 'text-emerald-400'
+                                : b.payoutStatus === 'transferred'
+                                  ? 'text-blue-400'
+                                  : 'text-amber-400'
+                            }`}>
+                              Payout: {b.payoutStatus || 'pending'}
+                            </p>
                           </div>
+                        )}
+                        {b.totalPrice > 0 && ['advance_paid', 'final_pending', 'completed'].includes(b.status) && (
+                          <button
+                            onClick={() => handleBookingPayout(b._id, b.payoutStatus === 'transferred' ? 'pending' : 'transferred')}
+                            disabled={b.payoutStatus === 'received'}
+                            className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+                              b.payoutStatus === 'received'
+                                ? 'bg-emerald-400/10 border border-emerald-400/20 text-emerald-400 cursor-default'
+                                : b.payoutStatus === 'transferred'
+                                  ? 'bg-blue-400/15 border border-blue-400/30 text-blue-400 hover:bg-blue-400/25'
+                                  : 'bg-green-400/15 border border-green-400/30 text-green-400 hover:bg-green-400/25'
+                            }`}
+                          >
+                            {b.payoutStatus === 'received'
+                              ? '✅ Owner Received'
+                              : b.payoutStatus === 'transferred'
+                                ? '↩ Undo Transferred'
+                                : '💸 Mark Transferred'}
+                          </button>
                         )}
                         <div className="text-right">
                           <p className="text-gray-500 text-xs">Booked</p>

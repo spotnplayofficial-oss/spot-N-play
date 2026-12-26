@@ -1,29 +1,93 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import API from '../api/axios';
 import Navbar from '../components/Navbar';
-import { useAuth } from '../context/AuthContext';
 import { dataStore } from '../utils/dataStore';
 import SearchableSportSelect from '../components/SearchableSportSelect';
+import {
+  COACH_CATEGORIES,
+  COACH_SPECIALIZATIONS,
+  PHYSIO_SPECIALIZATIONS,
+  SESSION_MODES,
+  AGE_GROUPS,
+  WEEK_DAYS,
+  INDIAN_STATES,
+} from '../utils/coachConstants';
 
-const SPORTS = ['football', 'cricket', 'basketball', 'tennis', 'badminton', 'volleyball', 'boxing', 'hockey', 'kabaddi', 'kho kho', 'pickleball', 'table tennis', 'squash', 'handball', 'futsal', 'rugby', 'athletics', 'wrestling', 'weightlifting', 'yoga', 'skating', 'chess', 'carrom', 'archery', 'shooting', 'cycling', 'box cricket', 'box football'];
 const LEVELS = ['beginner', 'intermediate', 'advanced', 'professional'];
-const STATES = ['Andhra Pradesh', 'Delhi', 'Gujarat', 'Karnataka', 'Kerala', 'Maharashtra', 'Punjab', 'Rajasthan', 'Tamil Nadu', 'Uttar Pradesh', 'West Bengal'];
+
+const EMPTY_FORM = {
+  category: 'coach',
+  fullName: '',
+  username: '',
+  phone: '',
+  hidePhoneNumber: true,
+  dateOfBirth: '',
+  gender: '',
+  state: '',
+  city: '',
+  country: 'India',
+  sport: '',
+  sportsCoveredText: '',
+  experience: '',
+  coachingLevel: '',
+  degreeOrLicense: '',
+  registrationNumber: '',
+  certifications: '',
+  specializations: [],
+  ageGroups: [],
+  sessionModes: ['In-Person (Ground/Clinic)'],
+  languages: 'English, Hindi',
+  clinicOrAcademyName: '',
+  locationAddress: '',
+  availableDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+  workingHours: '',
+  achievements: '',
+  bio: '',
+  hourlyRate: '',
+  freeAssessment: false,
+};
+
+const mapCoachToForm = (data) => ({
+  category: data.category || 'coach',
+  fullName: data.fullName || '',
+  username: data.username || '',
+  phone: data.phone || '',
+  hidePhoneNumber: data.hidePhoneNumber ?? true,
+  dateOfBirth: data.dateOfBirth ? data.dateOfBirth.split('T')[0] : '',
+  gender: data.gender || '',
+  state: data.state || '',
+  city: data.city || '',
+  country: data.country || 'India',
+  sport: data.sport || '',
+  sportsCoveredText: Array.isArray(data.sportsCovered) ? data.sportsCovered.join(', ') : '',
+  experience: data.experience ?? '',
+  coachingLevel: data.coachingLevel || '',
+  degreeOrLicense: data.degreeOrLicense || '',
+  registrationNumber: data.registrationNumber || '',
+  certifications: data.certifications || '',
+  specializations: Array.isArray(data.specializations) ? data.specializations : [],
+  ageGroups: Array.isArray(data.ageGroups) ? data.ageGroups : [],
+  sessionModes: Array.isArray(data.sessionModes) ? data.sessionModes : [],
+  languages: data.languages || 'English, Hindi',
+  clinicOrAcademyName: data.clinicOrAcademyName || '',
+  locationAddress: data.locationAddress || '',
+  availableDays: Array.isArray(data.availableDays) ? data.availableDays : [],
+  workingHours: data.workingHours || '',
+  achievements: data.achievements || '',
+  bio: data.bio || '',
+  hourlyRate: data.hourlyRate ?? '',
+  freeAssessment: Boolean(data.freeAssessment),
+});
 
 const CoachDashboard = () => {
-  const { user } = useAuth();
   const navigate = useNavigate();
   const [coach, setCoach] = useState(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState('success');
-  const [form, setForm] = useState({
-    fullName: '', username: '', phone: '', dateOfBirth: '',
-    gender: '', state: '', city: '', country: 'India',
-    sport: '', experience: '', coachingLevel: '',
-    certifications: '', bio: '', hourlyRate: '',
-  });
+  const [form, setForm] = useState(EMPTY_FORM);
 
   useEffect(() => {
     const style = document.createElement('style');
@@ -70,85 +134,93 @@ const CoachDashboard = () => {
     return () => document.head.removeChild(style);
   }, []);
 
-  useEffect(() => {
-    const cached = dataStore.get('dashboard:coach:profile');
-    if (cached.status === 'ready') {
-      setCoach(cached.data);
-      if (cached.data) {
-        setForm({
-          fullName: cached.data.fullName || '',
-          username: cached.data.username || '',
-          phone: cached.data.phone || '',
-          dateOfBirth: cached.data.dateOfBirth ? cached.data.dateOfBirth.split('T')[0] : '',
-          gender: cached.data.gender || '',
-          state: cached.data.state || '',
-          city: cached.data.city || '',
-          country: cached.data.country || 'India',
-          sport: cached.data.sport || '',
-          experience: cached.data.experience || '',
-          coachingLevel: cached.data.coachingLevel || '',
-          certifications: cached.data.certifications || '',
-          bio: cached.data.bio || '',
-          hourlyRate: cached.data.hourlyRate || '',
-        });
-      }
-      setLoading(false);
-      return;
-    }
-    fetchCoachProfile();
+  const showMessage = useCallback((msg, type = 'success') => {
+    setMessage(msg);
+    setMessageType(type);
+    setTimeout(() => setMessage(''), 3500);
   }, []);
 
-  const fetchCoachProfile = async () => {
+  const fetchCoachProfile = useCallback(async () => {
     try {
       const { data } = await API.get('/coaches/me');
       setCoach(data);
       dataStore.set('dashboard:coach:profile', data);
-      if (data) {
-        setForm({
-          fullName: data.fullName || '',
-          username: data.username || '',
-          phone: data.phone || '',
-          dateOfBirth: data.dateOfBirth ? data.dateOfBirth.split('T')[0] : '',
-          gender: data.gender || '',
-          state: data.state || '',
-          city: data.city || '',
-          country: data.country || 'India',
-          sport: data.sport || '',
-          experience: data.experience || '',
-          coachingLevel: data.coachingLevel || '',
-          certifications: data.certifications || '',
-          bio: data.bio || '',
-          hourlyRate: data.hourlyRate || '',
-        });
-      }
-    } catch {}
-    finally { setLoading(false); }
+      if (data) setForm(mapCoachToForm(data));
+    } catch (err) {
+      showMessage(err.response?.data?.message || 'Failed to load coach profile', 'error');
+    } finally {
+      setLoading(false);
+    }
+  }, [showMessage]);
+
+  useEffect(() => {
+    const cached = dataStore.get('dashboard:coach:profile');
+    if (cached.status === 'ready') {
+      setCoach(cached.data);
+      if (cached.data) setForm(mapCoachToForm(cached.data));
+      setLoading(false);
+      return;
+    }
+    fetchCoachProfile();
+  }, [fetchCoachProfile]);
+
+  const toggleArrayField = (field, item) => {
+    setForm((prev) => {
+      const list = prev[field] || [];
+      const exists = list.includes(item);
+      return {
+        ...prev,
+        [field]: exists ? list.filter((x) => x !== item) : [...list, item],
+      };
+    });
   };
 
-  const showMessage = (msg, type = 'success') => {
-    setMessage(msg);
-    setMessageType(type);
-    setTimeout(() => setMessage(''), 3000);
+  const handleCategorySwitch = (cat) => {
+    setForm((prev) => ({
+      ...prev,
+      category: cat,
+      sport: cat === 'physiotherapist' && !prev.sport ? 'physiotherapy' : prev.sport,
+    }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!form.sport) {
+      showMessage('Please select your primary sport or medical domain', 'error');
+      return;
+    }
     setSubmitting(true);
+    const payload = {
+      ...form,
+      sportsCovered: form.sportsCoveredText
+        ? form.sportsCoveredText.split(',').map((s) => s.trim()).filter(Boolean)
+        : [],
+    };
+    delete payload.sportsCoveredText;
+
     try {
       if (coach) {
-        await API.put('/coaches/me', form);
-        showMessage('Profile updated! ✅');
+        await API.put('/coaches/me', payload);
+        showMessage('Specialist profile updated! ✅');
       } else {
-        await API.post('/coaches/apply', form);
+        await API.post('/coaches/apply', payload);
         showMessage('Application submitted! Admin will review shortly 🎉');
       }
       fetchCoachProfile();
     } catch (err) {
       showMessage(err.response?.data?.message || 'Failed', 'error');
-    } finally { setSubmitting(false); }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const handleChange = (e) => {
+    const { name, value, type, checked } = e.target;
+    setForm((prev) => ({ ...prev, [name]: type === 'checkbox' ? checked : value }));
+  };
+
+  const isPhysio = form.category === 'physiotherapist';
+  const specChoices = isPhysio ? PHYSIO_SPECIALIZATIONS : COACH_SPECIALIZATIONS;
 
   if (loading) return (
     <div className="min-h-screen bg-[#fcfcfc] dark:bg-[#060606] flex items-center justify-center">
@@ -173,12 +245,14 @@ const CoachDashboard = () => {
 
         {/* Header */}
         <div className="animate-fadeUp-1 mb-8">
-          <p className="text-green-400 text-xs uppercase tracking-[0.3em] mb-1">Coach Portal</p>
+          <p className="text-green-400 text-xs uppercase tracking-[0.3em] mb-1">Specialist Onboarding & Portal</p>
           <h1 className="font-bebas text-5xl tracking-wide shimmer-text">
-            {coach ? 'COACH DASHBOARD' : 'BECOME A COACH'}
+            {coach ? (isPhysio ? 'PHYSIO & MEDICAL DASHBOARD' : 'COACH DASHBOARD') : 'JOIN AS COACH OR PHYSIO'}
           </h1>
-          <p className="text-gray-600 text-sm mt-1">
-            {coach ? 'Manage your coaching profile' : 'Fill in your details to apply as a coach'}
+          <p className="text-gray-600 dark:text-gray-400 text-sm mt-1">
+            {coach
+              ? 'Manage your credentials, specializations, availability, and session formats'
+              : 'Apply as a verified Sports Coach or Sports Physiotherapist / Medical Specialist'}
           </p>
         </div>
 
@@ -198,25 +272,58 @@ const CoachDashboard = () => {
                    coach.status === 'rejected' ? 'Application Rejected' : 'Under Review'}
                 </p>
                 <p className="text-xs opacity-70">
-                  {coach.status === 'approved' ? 'You are now listed as an approved coach' :
+                  {coach.status === 'approved' ? 'You are listed publicly with a verified badge' :
                    coach.status === 'rejected' ? (coach.rejectionReason || 'Please update and reapply') :
-                   'Admin will review your application shortly'}
+                   'Admin will review your credentials shortly'}
                 </p>
               </div>
             </div>
-            {coach.status === 'approved' && (
-              <button
-                onClick={() => navigate(`/coaches/${coach._id}`)}
-                className="text-xs font-semibold bg-green-400/20 px-4 py-2 rounded-xl hover:bg-green-400/30 transition-all"
-              >
-                View Public Profile →
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => navigate(`/coaches/${coach._id}`)}
+              className="text-xs font-semibold bg-green-400/20 px-4 py-2 rounded-xl hover:bg-green-400/30 transition-all"
+            >
+              {coach.status === 'approved' ? 'View Public Profile →' : 'Preview Profile →'}
+            </button>
           </div>
         )}
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+
+          {/* Category Switch */}
+          <div className="animate-fadeUp-1 glass-card">
+            <h2 className="font-bebas text-2xl tracking-wide text-gray-900 dark:text-white mb-4">SPECIALIST CATEGORY</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {Object.values(COACH_CATEGORIES).map((cat) => {
+                const active = form.category === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => handleCategorySwitch(cat.id)}
+                    className={`flex items-center gap-3 p-4 rounded-2xl border text-left transition-all cursor-pointer ${
+                      active
+                        ? cat.id === 'physiotherapist'
+                          ? 'bg-cyan-500/15 border-cyan-400/50 text-cyan-400 shadow-md'
+                          : 'bg-green-500/15 border-green-400/50 text-green-400 shadow-md'
+                        : 'bg-black/5 dark:bg-white/5 border-black/10 dark:border-white/10 text-gray-600 dark:text-gray-400 hover:border-white/25'
+                    }`}
+                  >
+                    <span className="text-3xl">{cat.icon}</span>
+                    <div>
+                      <p className="font-bold text-sm text-gray-900 dark:text-white">{cat.label}</p>
+                      <p className="text-xs opacity-75">
+                        {cat.id === 'physiotherapist'
+                          ? 'Sports rehab, injury care & medical recovery'
+                          : 'Skill training, fitness, S&C & match coaching'}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
           {/* Personal Info */}
           <div className="animate-fadeUp-2 glass-card">
@@ -224,13 +331,13 @@ const CoachDashboard = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="label">Full Name *</label>
-                <input name="fullName" value={form.fullName} onChange={handleChange} required placeholder="John Doe" className="input-field" />
+                <input name="fullName" value={form.fullName} onChange={handleChange} required placeholder={isPhysio ? 'Dr. Ananya Sharma' : 'Coach Ramesh Kumar'} className="input-field" />
               </div>
               <div>
                 <label className="label">Username *</label>
                 <div className="relative">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm">@</span>
-                  <input name="username" value={form.username} onChange={handleChange} required placeholder="john_coach"
+                  <input name="username" value={form.username} onChange={handleChange} required placeholder={isPhysio ? 'dr_ananya_physio' : 'coach_ramesh'}
                     className="input-field" style={{ paddingLeft: '28px' }}
                     disabled={!!coach} />
                 </div>
@@ -238,6 +345,10 @@ const CoachDashboard = () => {
               <div>
                 <label className="label">Phone Number</label>
                 <input name="phone" value={form.phone} onChange={handleChange} placeholder="9999999999" className="input-field" />
+                <label className="inline-flex items-center gap-2 mt-2 text-xs text-gray-500 cursor-pointer">
+                  <input type="checkbox" name="hidePhoneNumber" checked={form.hidePhoneNumber} onChange={handleChange} className="accent-green-400" />
+                  Keep phone hidden publicly (athletes message via Chat)
+                </label>
               </div>
               <div>
                 <label className="label">Date of Birth *</label>
@@ -253,6 +364,10 @@ const CoachDashboard = () => {
                 </select>
               </div>
               <div>
+                <label className="label">Languages Spoken</label>
+                <input name="languages" value={form.languages} onChange={handleChange} placeholder="English, Hindi, Punjabi" className="input-field" />
+              </div>
+              <div>
                 <label className="label">Country</label>
                 <input name="country" value={form.country} onChange={handleChange} className="input-field" />
               </div>
@@ -260,46 +375,253 @@ const CoachDashboard = () => {
                 <label className="label">State *</label>
                 <select name="state" value={form.state} onChange={handleChange} required className="input-field">
                   <option value="">Select State</option>
-                  {STATES.map(s => <option key={s} value={s}>{s}</option>)}
+                  {INDIAN_STATES.map((s) => <option key={s} value={s}>{s}</option>)}
                 </select>
               </div>
-              <div>
+              <div className="md:col-span-2">
                 <label className="label">City *</label>
-                <input name="city" value={form.city} onChange={handleChange} required placeholder="Enter city" className="input-field" />
+                <input name="city" value={form.city} onChange={handleChange} required placeholder="Enter city (e.g. Phagwara, Jalandhar)" className="input-field" />
               </div>
             </div>
           </div>
 
-          {/* Professional Info */}
-          <div className="animate-fadeUp-3 glass-card">
-            <h2 className="font-bebas text-2xl tracking-wide text-gray-900 dark:text-white mb-5">PROFESSIONAL DETAILS</h2>
+          {/* Credentials & Verification */}
+          <div className="animate-fadeUp-2 glass-card">
+            <h2 className="font-bebas text-2xl tracking-wide text-gray-900 dark:text-white mb-5">
+              {isPhysio ? 'MEDICAL CREDENTIALS & LICENSING' : 'CREDENTIALS & PROFESSIONAL DETAILS'}
+            </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="label">Sport *</label>
-                <SearchableSportSelect value={form.sport} onChange={s => setForm(p => ({ ...p, sport: s }))} includeAll={false} placeholder="Search sports" />
+                <label className="label">{isPhysio ? 'Primary Medical Domain *' : 'Primary Sport *'}</label>
+                <SearchableSportSelect
+                  value={form.sport}
+                  onChange={(s) => setForm((p) => ({ ...p, sport: s }))}
+                  includeAll={false}
+                  placeholder={isPhysio ? 'Search e.g. physiotherapy, sports medicine' : 'Search sports'}
+                />
               </div>
               <div>
                 <label className="label">Years of Experience *</label>
                 <input name="experience" type="number" min="0" max="50" value={form.experience} onChange={handleChange} required placeholder="e.g. 5" className="input-field" />
               </div>
               <div>
-                <label className="label">Coaching Level *</label>
+                <label className="label">{isPhysio ? 'Practice Level *' : 'Coaching Level *'}</label>
                 <select name="coachingLevel" value={form.coachingLevel} onChange={handleChange} required className="input-field">
                   <option value="">Select level</option>
-                  {LEVELS.map(l => <option key={l} value={l} className="capitalize">{l.charAt(0).toUpperCase() + l.slice(1)}</option>)}
+                  {LEVELS.map((l) => <option key={l} value={l}>{l.charAt(0).toUpperCase() + l.slice(1)}</option>)}
                 </select>
               </div>
               <div>
-                <label className="label">Hourly Rate (₹)</label>
+                <label className="label">{isPhysio ? 'Degree / Qualification *' : 'Primary License / Qualification'}</label>
+                <input
+                  name="degreeOrLicense"
+                  value={form.degreeOrLicense}
+                  onChange={handleChange}
+                  required={isPhysio}
+                  placeholder={isPhysio ? 'e.g. MPT (Sports), BPT' : 'e.g. NIS Diploma, AIFF B License, B.P.Ed'}
+                  className="input-field"
+                />
+              </div>
+              <div>
+                <label className="label">{isPhysio ? 'Council / IAP Registration No.' : 'Federation / Governing Reg. No.'}</label>
+                <input
+                  name="registrationNumber"
+                  value={form.registrationNumber}
+                  onChange={handleChange}
+                  placeholder={isPhysio ? 'e.g. IAP-45218 / State Council ID' : 'e.g. AIFF / BCCI / SAI Reg. ID'}
+                  className="input-field"
+                />
+              </div>
+              <div>
+                <label className="label">Additional Sports Supported</label>
+                <input
+                  name="sportsCoveredText"
+                  value={form.sportsCoveredText}
+                  onChange={handleChange}
+                  placeholder="e.g. football, cricket, athletics"
+                  className="input-field"
+                />
+              </div>
+              <div className="md:col-span-2">
+                <label className="label">Certifications & Workshops</label>
+                <input
+                  name="certifications"
+                  value={form.certifications}
+                  onChange={handleChange}
+                  placeholder={isPhysio ? 'e.g. Dry Needling, Kinesio Taping, FIFA Diploma in Football Medicine' : 'e.g. UEFA A License, NASM-CPT, CPR/AED Certified'}
+                  className="input-field"
+                />
+              </div>
+              <div className="md:col-span-2">
+                <label className="label">Key Achievements / Teams Worked With</label>
+                <input
+                  name="achievements"
+                  value={form.achievements}
+                  onChange={handleChange}
+                  placeholder={isPhysio ? 'e.g. Team Physio for State Football League, 200+ ACL recoveries' : 'e.g. Coached 3 national qualifiers, State U-19 Head Coach'}
+                  className="input-field"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Specializations & Target Athletes */}
+          <div className="animate-fadeUp-3 glass-card">
+            <h2 className="font-bebas text-2xl tracking-wide text-gray-900 dark:text-white mb-4">SPECIALIZATIONS & ATHLETE FOCUS</h2>
+            <div className="mb-5">
+              <label className="label">Focus Areas (Select all that apply)</label>
+              <div className="flex flex-wrap gap-2">
+                {specChoices.map((spec) => {
+                  const active = form.specializations.includes(spec);
+                  return (
+                    <button
+                      key={spec}
+                      type="button"
+                      onClick={() => toggleArrayField('specializations', spec)}
+                      className={`text-xs font-semibold px-3.5 py-2 rounded-full border transition-all cursor-pointer ${
+                        active
+                          ? isPhysio
+                            ? 'bg-cyan-500/20 border-cyan-400 text-cyan-300'
+                            : 'bg-green-500/20 border-green-400 text-green-400'
+                          : 'bg-black/5 dark:bg-white/5 border-black/10 dark:border-white/10 text-gray-600 dark:text-gray-400 hover:border-white/25'
+                      }`}
+                    >
+                      {active ? '✓ ' : '+ '}{spec}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <label className="label">Target Athlete Age Groups</label>
+              <div className="flex flex-wrap gap-2">
+                {AGE_GROUPS.map((group) => {
+                  const active = form.ageGroups.includes(group);
+                  return (
+                    <button
+                      key={group}
+                      type="button"
+                      onClick={() => toggleArrayField('ageGroups', group)}
+                      className={`text-xs font-semibold px-3.5 py-2 rounded-full border transition-all cursor-pointer ${
+                        active
+                          ? 'bg-green-500/20 border-green-400 text-green-400'
+                          : 'bg-black/5 dark:bg-white/5 border-black/10 dark:border-white/10 text-gray-600 dark:text-gray-400 hover:border-white/25'
+                      }`}
+                    >
+                      {active ? '✓ ' : '+ '}{group}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Session Logistics, Availability & Bio */}
+          <div className="animate-fadeUp-3 glass-card">
+            <h2 className="font-bebas text-2xl tracking-wide text-gray-900 dark:text-white mb-5">SESSIONS, AVAILABILITY & PRICING</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="md:col-span-2">
+                <label className="label">Session Modes</label>
+                <div className="flex flex-wrap gap-2">
+                  {SESSION_MODES.map((mode) => {
+                    const active = form.sessionModes.includes(mode);
+                    return (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => toggleArrayField('sessionModes', mode)}
+                        className={`text-xs font-semibold px-3.5 py-2 rounded-full border transition-all cursor-pointer ${
+                          active
+                            ? 'bg-green-500/20 border-green-400 text-green-400'
+                            : 'bg-black/5 dark:bg-white/5 border-black/10 dark:border-white/10 text-gray-600 dark:text-gray-400 hover:border-white/25'
+                        }`}
+                      >
+                        {active ? '✓ ' : '+ '}{mode}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <label className="label">{isPhysio ? 'Clinic / Rehab Center Name' : 'Academy / Home Ground Name'}</label>
+                <input
+                  name="clinicOrAcademyName"
+                  value={form.clinicOrAcademyName}
+                  onChange={handleChange}
+                  placeholder={isPhysio ? 'e.g. Apex Sports Physio Clinic' : 'e.g. LPU Sports Complex'}
+                  className="input-field"
+                />
+              </div>
+
+              <div>
+                <label className="label">Practice / Ground Address</label>
+                <input
+                  name="locationAddress"
+                  value={form.locationAddress}
+                  onChange={handleChange}
+                  placeholder="Sector / Street / Landmark"
+                  className="input-field"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="label">Available Days</label>
+                <div className="flex flex-wrap gap-2">
+                  {WEEK_DAYS.map((day) => {
+                    const active = form.availableDays.includes(day);
+                    return (
+                      <button
+                        key={day}
+                        type="button"
+                        onClick={() => toggleArrayField('availableDays', day)}
+                        className={`text-xs font-bold w-12 py-2 rounded-xl border transition-all cursor-pointer ${
+                          active
+                            ? 'bg-green-400 text-black border-green-400'
+                            : 'bg-black/5 dark:bg-white/5 border-black/10 dark:border-white/10 text-gray-500'
+                        }`}
+                      >
+                        {day}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <label className="label">Working Hours</label>
+                <input
+                  name="workingHours"
+                  value={form.workingHours}
+                  onChange={handleChange}
+                  placeholder="e.g. 6:00 AM – 10:00 AM, 4:00 PM – 8:00 PM"
+                  className="input-field"
+                />
+              </div>
+
+              <div>
+                <label className="label">{isPhysio ? 'Consultation / Session Fee (₹)' : 'Hourly Rate (₹)'}</label>
                 <input name="hourlyRate" type="number" min="0" value={form.hourlyRate} onChange={handleChange} placeholder="e.g. 500" className="input-field" />
+                <label className="inline-flex items-center gap-2 mt-2 text-xs text-gray-500 cursor-pointer">
+                  <input type="checkbox" name="freeAssessment" checked={form.freeAssessment} onChange={handleChange} className="accent-green-400" />
+                  Offer free 15-min intro call / assessment
+                </label>
               </div>
+
               <div className="md:col-span-2">
-                <label className="label">Certifications</label>
-                <input name="certifications" value={form.certifications} onChange={handleChange} placeholder="e.g. UEFA A License, NASM-CPT" className="input-field" />
-              </div>
-              <div className="md:col-span-2">
-                <label className="label">Professional Bio</label>
-                <textarea name="bio" value={form.bio} onChange={handleChange} rows={4} placeholder="Tell us about your coaching experience and philosophy..." className="input-field" style={{ resize: 'vertical' }} />
+                <label className="label">{isPhysio ? 'Clinical Approach & Bio' : 'Professional Bio & Training Philosophy'}</label>
+                <textarea
+                  name="bio"
+                  value={form.bio}
+                  onChange={handleChange}
+                  rows={4}
+                  placeholder={isPhysio
+                    ? 'Explain your injury rehab philosophy, recovery protocols, and athlete care approach...'
+                    : 'Tell athletes about your coaching methodology, session structure, and what to expect...'}
+                  className="input-field"
+                  style={{ resize: 'vertical' }}
+                />
               </div>
             </div>
           </div>
@@ -307,7 +629,7 @@ const CoachDashboard = () => {
           <button type="submit" disabled={submitting} className="btn-primary flex items-center justify-center gap-2">
             {submitting ? (
               <><svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" /></svg> Submitting...</>
-            ) : coach ? '💾 Update Profile' : '🚀 Submit Application'}
+            ) : coach ? '💾 Update Specialist Profile' : '🚀 Submit Application'}
           </button>
         </form>
       </div>

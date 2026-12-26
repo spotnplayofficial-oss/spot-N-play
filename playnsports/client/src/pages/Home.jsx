@@ -59,6 +59,198 @@ const AnimatedCounter = ({ target, suffix = '' }) => {
   return <span ref={ref}>{count}{suffix}</span>;
 };
 
+const HERO_ACTION_CARDS = [
+  {
+    id: 'players',
+    title: 'Find Players',
+    subtitle: 'Connect and play',
+    tag: 'LIVE MAP',
+    gradient: 'bg-gradient-to-br from-emerald-50 via-white to-emerald-100/70 dark:from-[#081a14] dark:via-[#0a1110] dark:to-[#070a09]',
+    border: 'border-emerald-500/30 hover:border-emerald-400/75',
+    iconBg: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 ring-1 ring-emerald-400/30',
+    tagClass: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-400/25',
+    titleHover: 'group-hover:text-emerald-600 dark:group-hover:text-emerald-300',
+    glow: 'rgba(74, 222, 128, 0.22)',
+    shadow: 'shadow-emerald-500/10 hover:shadow-emerald-500/25',
+    icon: (
+      <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+        <circle cx="9" cy="7" r="4" />
+        <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+      </svg>
+    ),
+  },
+  {
+    id: 'grounds',
+    title: 'Book Grounds',
+    subtitle: 'Find available slots',
+    tag: 'INSTANT',
+    gradient: 'bg-gradient-to-br from-teal-50 via-white to-cyan-100/70 dark:from-[#08171c] dark:via-[#091114] dark:to-[#070a09]',
+    border: 'border-teal-500/30 hover:border-teal-400/75',
+    iconBg: 'bg-teal-500/15 text-teal-600 dark:text-teal-400 ring-1 ring-teal-400/30',
+    tagClass: 'text-teal-600 dark:text-teal-400 bg-teal-500/10 border-teal-400/25',
+    titleHover: 'group-hover:text-teal-600 dark:group-hover:text-teal-300',
+    glow: 'rgba(45, 212, 191, 0.22)',
+    shadow: 'shadow-teal-500/10 hover:shadow-teal-500/25',
+    icon: (
+      <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" />
+        <circle cx="12" cy="10" r="3" />
+      </svg>
+    ),
+  },
+  {
+    id: 'events',
+    title: 'Events',
+    subtitle: 'Join competitions',
+    tag: 'COMPETE',
+    gradient: 'bg-gradient-to-br from-lime-50 via-white to-emerald-100/70 dark:from-[#111c08] dark:via-[#0c1209] dark:to-[#070a09]',
+    border: 'border-lime-500/30 hover:border-lime-400/75',
+    iconBg: 'bg-lime-500/15 text-lime-600 dark:text-lime-400 ring-1 ring-lime-400/30',
+    tagClass: 'text-lime-600 dark:text-lime-400 bg-lime-500/10 border-lime-400/25',
+    titleHover: 'group-hover:text-lime-600 dark:group-hover:text-lime-300',
+    glow: 'rgba(163, 230, 53, 0.20)',
+    shadow: 'shadow-lime-500/10 hover:shadow-lime-500/25',
+    icon: (
+      <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+        <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+        <path d="M4 22h16" />
+        <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+        <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+        <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+      </svg>
+    ),
+  },
+  {
+    id: 'venue',
+    title: 'List Your Venue',
+    subtitle: 'Partner with us',
+    tag: 'PARTNER',
+    gradient: 'bg-gradient-to-br from-amber-50 via-white to-yellow-100/60 dark:from-[#1b1507] dark:via-[#110f09] dark:to-[#070a09]',
+    border: 'border-amber-500/30 hover:border-amber-400/75',
+    iconBg: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 ring-1 ring-amber-400/30',
+    tagClass: 'text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-400/25',
+    titleHover: 'group-hover:text-amber-600 dark:group-hover:text-amber-300',
+    glow: 'rgba(251, 191, 36, 0.20)',
+    shadow: 'shadow-amber-500/10 hover:shadow-amber-500/25',
+    icon: (
+      <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <rect width="16" height="20" x="4" y="2" rx="2" />
+        <path d="M9 22v-4h6v4" />
+        <path d="M8 6h.01" />
+        <path d="M16 6h.01" />
+        <path d="M12 6h.01" />
+        <path d="M12 10h.01" />
+        <path d="M12 14h.01" />
+        <path d="M16 10h.01" />
+        <path d="M16 14h.01" />
+        <path d="M8 10h.01" />
+        <path d="M8 14h.01" />
+      </svg>
+    ),
+  },
+];
+
+const HeroActionCard = ({ card, onClick }) => {
+  const cardRef = useRef(null);
+
+  const handleMove = (e) => {
+    const el = cardRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width;
+    const ny = (e.clientY - rect.top) / rect.height;
+    const px = (nx - 0.5) * 2;
+    const py = (ny - 0.5) * 2;
+    el.style.setProperty('--mx', `${(nx * 100).toFixed(1)}%`);
+    el.style.setProperty('--my', `${(ny * 100).toFixed(1)}%`);
+    el.style.setProperty('--px', px.toFixed(3));
+    el.style.setProperty('--py', py.toFixed(3));
+    el.style.setProperty('--rx', `${(-py * 8).toFixed(2)}deg`);
+    el.style.setProperty('--ry', `${(px * 8).toFixed(2)}deg`);
+    el.style.setProperty('--lift', '-6px');
+  };
+
+  const handleLeave = () => {
+    const el = cardRef.current;
+    if (!el) return;
+    el.style.setProperty('--px', '0');
+    el.style.setProperty('--py', '0');
+    el.style.setProperty('--rx', '0deg');
+    el.style.setProperty('--ry', '0deg');
+    el.style.setProperty('--lift', '0px');
+  };
+
+  return (
+    <button
+      ref={cardRef}
+      type="button"
+      onClick={() => onClick(card.id)}
+      onMouseMove={handleMove}
+      onMouseLeave={handleLeave}
+      style={{
+        transform: 'perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translate3d(0, var(--lift, 0px), 0)',
+        transformStyle: 'preserve-3d',
+        transition: 'transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.3s ease',
+      }}
+      className={`relative overflow-hidden flex flex-col items-center justify-center text-center p-5 sm:p-7 rounded-2xl sm:rounded-3xl group cursor-pointer active:scale-[0.98] border backdrop-blur-xl shadow-xl w-full ${card.gradient} ${card.border} ${card.shadow}`}
+    >
+      {/* Interactive cursor spotlight */}
+      <div
+        className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+        style={{ background: `radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), ${card.glow}, transparent 70%)` }}
+      />
+      {/* Top inner hairline shine */}
+      <div className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent" />
+
+      {/* Top Tag (parallax depth layer) */}
+      <div
+        style={{
+          transform: 'translate3d(calc(var(--px, 0) * 6px), calc(var(--py, 0) * 6px), 20px)',
+          transition: 'transform 0.35s cubic-bezier(0.22, 1, 0.36, 1)',
+        }}
+        className="relative z-10 w-full flex items-center justify-between mb-3"
+      >
+        <span className={`text-[9px] sm:text-[10px] font-black uppercase tracking-[0.18em] px-2.5 py-0.5 rounded-full border ${card.tagClass}`}>
+          {card.tag}
+        </span>
+        <span className="text-xs text-slate-400 dark:text-slate-500 group-hover:translate-x-0.5 group-hover:text-slate-700 dark:group-hover:text-white transition-all">
+          →
+        </span>
+      </div>
+
+      {/* Icon (highest parallax depth) */}
+      <div
+        style={{
+          transform: 'translate3d(calc(var(--px, 0) * 10px), calc(var(--py, 0) * 10px), 30px)',
+          transition: 'transform 0.35s cubic-bezier(0.22, 1, 0.36, 1)',
+        }}
+        className={`relative z-10 w-12 h-12 rounded-2xl flex items-center justify-center mb-3 group-hover:scale-110 transition-transform duration-300 ${card.iconBg}`}
+      >
+        {card.icon}
+      </div>
+
+      {/* Label & Subtitle */}
+      <div
+        style={{
+          transform: 'translate3d(calc(var(--px, 0) * 6px), calc(var(--py, 0) * 6px), 18px)',
+          transition: 'transform 0.35s cubic-bezier(0.22, 1, 0.36, 1)',
+        }}
+        className="relative z-10"
+      >
+        <div className={`font-bold text-base sm:text-lg text-slate-900 dark:text-white tracking-tight leading-snug transition-colors ${card.titleHover}`}>
+          {card.title}
+        </div>
+        <div className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 font-normal">
+          {card.subtitle}
+        </div>
+      </div>
+    </button>
+  );
+};
+
 const FloatingCard = ({ style, children }) => (
   <div className="absolute bg-white/95 dark:bg-[#0f172a]/90 backdrop-blur-xl border border-slate-200/90 dark:border-white/10 rounded-2xl px-4 py-3 text-sm hidden lg:flex items-center gap-2 shadow-lg shadow-slate-200/60 dark:shadow-2xl dark:shadow-black/60 text-slate-800 dark:text-slate-200" style={style}>
     {children}
@@ -81,6 +273,7 @@ const Home = () => {
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
+  const [scrollY, setScrollY] = useState(0);
   const [featuresRef, featuresInView] = useInView();
   const [statsRef, statsInView] = useInView();
   const heroRef = useRef(null);
@@ -117,13 +310,17 @@ const Home = () => {
     }
   };
 
-  // ── Join as Coach (Before login) ──
+  // ── Join as Coach / Physiotherapist (Before login) ──
   const [coachForm, setCoachForm] = useState({
+    category: 'coach',
     name: '',
     email: '',
     phone: '',
     sport: '',
     qualification: '',
+    experience: '',
+    city: '',
+    sessionMode: 'In-Person (Ground/Clinic)',
   });
   const [coachSubmitting, setCoachSubmitting] = useState(false);
   const [coachSubmitted, setCoachSubmitted] = useState(false);
@@ -134,18 +331,22 @@ const Home = () => {
     setCoachError('');
 
     if (!coachForm.name.trim() || !coachForm.email.trim() || !coachForm.phone.trim() || !coachForm.sport || !coachForm.qualification.trim()) {
-      setCoachError('Please fill in all fields (Name, Mail ID, Mobile Number, Sport, and Qualification).');
+      setCoachError('Please fill in all required fields (Name, Mail ID, Mobile Number, Sport/Specialty, and Qualification).');
       return;
     }
 
     setCoachSubmitting(true);
     try {
       await API.post('/coaches/apply-public', {
+        category: coachForm.category,
         name: coachForm.name.trim(),
         email: coachForm.email.trim(),
         phone: coachForm.phone.trim(),
         sport: coachForm.sport,
         qualification: coachForm.qualification.trim(),
+        experience: coachForm.experience ? Number(coachForm.experience) : 0,
+        city: coachForm.city.trim(),
+        sessionMode: coachForm.sessionMode,
       });
       setCoachSubmitted(true);
     } catch (err) {
@@ -155,28 +356,15 @@ const Home = () => {
     }
   };
 
-  const handleFindPlayers = (e) => {
-    if (user) {
-      navigate('/map');
-    } else if (featuresRef?.current) {
-      e.preventDefault();
-      setActiveTab('players');
-      featuresRef.current.scrollIntoView({ behavior: 'smooth' });
-    } else {
-      navigate('/register');
+  const handleHeroAction = (actionId) => {
+    if (!user) {
+      navigate('/login');
+      return;
     }
-  };
-
-  const handleBookGrounds = (e) => {
-    if (user) {
-      navigate('/venues');
-    } else if (featuresRef?.current) {
-      e.preventDefault();
-      setActiveTab('grounds');
-      featuresRef.current.scrollIntoView({ behavior: 'smooth' });
-    } else {
-      navigate('/venues');
-    }
+    if (actionId === 'players') navigate('/map');
+    else if (actionId === 'grounds') navigate('/venues');
+    else if (actionId === 'events') navigate('/events');
+    else if (actionId === 'venue') setShowVenueModal(true);
   };
 
   // ── List Your Venue Modal State & Handlers ──
@@ -433,8 +621,13 @@ const Home = () => {
         y: (e.clientY / window.innerHeight - 0.5) * 20,
       });
     };
-    window.addEventListener('mousemove', handleMouseMove);
-    return () => window.removeEventListener('mousemove', handleMouseMove);
+    const handleScroll = () => setScrollY(window.scrollY || 0);
+    window.addEventListener('mousemove', handleMouseMove, { passive: true });
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('scroll', handleScroll);
+    };
   }, []);
 
   useEffect(() => {
@@ -778,37 +971,44 @@ const Home = () => {
       />
       <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[600px] h-[1px] bg-gradient-to-r from-transparent via-green-400/40 to-transparent pointer-events-none" />
 
-      <main className="relative pt-24 sm:pt-28">
+      <main className="relative pt-4 sm:pt-6">
         {/* Hero Section */}
         <section className="relative flex flex-col items-center px-4 pt-4 sm:pt-6 pb-20">
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] pointer-events-none">
+          <div
+            className="absolute top-1/2 left-1/2 w-[500px] h-[500px] pointer-events-none transition-transform duration-150 ease-out"
+            style={{ transform: `translate(calc(-50% + ${mousePos.x * -0.9}px), calc(-50% + ${mousePos.y * -0.9 + scrollY * 0.12}px))` }}
+          >
             <div className="absolute inset-0 rounded-full border border-green-400/5 animate-spin-slow" />
             <div className="absolute inset-8 rounded-full border border-green-400/5" style={{ animation: 'spin-slow 15s linear infinite reverse' }} />
             <div className="absolute inset-16 rounded-full border border-green-400/8" style={{ animation: 'spin-slow 10s linear infinite' }} />
           </div>
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] rounded-full pointer-events-none"
-            style={{ background: 'radial-gradient(circle, rgba(74,222,128,0.04) 0%, transparent 70%)' }}
+          <div
+            className="absolute top-1/2 left-1/2 w-[800px] h-[800px] rounded-full pointer-events-none transition-transform duration-150 ease-out"
+            style={{
+              transform: `translate(calc(-50% + ${mousePos.x * -0.5}px), calc(-50% + ${mousePos.y * -0.5 + scrollY * 0.08}px))`,
+              background: 'radial-gradient(circle, rgba(74,222,128,0.05) 0%, transparent 70%)',
+            }}
           />
 
-          <FloatingCard style={{ top: '20%', left: '8%', animation: 'float1 7s ease-in-out infinite' }}>
+          <FloatingCard style={{ top: '20%', left: '8%', animation: 'float1 7s ease-in-out infinite', transform: `translate3d(${mousePos.x * 0.8}px, ${mousePos.y * 0.8 - scrollY * 0.08}px, 0)` }}>
             <span className="relative flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75" />
               <span className="relative inline-flex rounded-full h-2 w-2 bg-green-400" />
             </span>
             <span className="text-gray-700 dark:text-gray-300">Rahul is available nearby</span>
           </FloatingCard>
-          <FloatingCard style={{ top: '30%', right: '6%', animation: 'float2 9s ease-in-out infinite' }}>
+          <FloatingCard style={{ top: '30%', right: '6%', animation: 'float2 9s ease-in-out infinite', transform: `translate3d(${mousePos.x * -0.7}px, ${mousePos.y * 0.6 - scrollY * 0.06}px, 0)` }}>
             <span>🏏</span>
             <span className="text-gray-700 dark:text-gray-300">Cricket · 2.3km away</span>
           </FloatingCard>
-          <FloatingCard style={{ bottom: '28%', left: '5%', animation: 'float3 6s ease-in-out infinite' }}>
+          <FloatingCard style={{ bottom: '28%', left: '5%', animation: 'float3 6s ease-in-out infinite', transform: `translate3d(${mousePos.x * 0.6}px, ${mousePos.y * -0.7 - scrollY * 0.1}px, 0)` }}>
             <span>🏟️</span>
             <div>
               <div className="text-gray-900 dark:text-white text-xs font-semibold">Punjab Cricket Ground</div>
               <div className="text-green-400 text-xs">Slot available — ₹500/hr</div>
             </div>
           </FloatingCard>
-          <FloatingCard style={{ bottom: '25%', right: '7%', animation: 'float1 8s ease-in-out 1s infinite' }}>
+          <FloatingCard style={{ bottom: '25%', right: '7%', animation: 'float1 8s ease-in-out 1s infinite', transform: `translate3d(${mousePos.x * -0.8}px, ${mousePos.y * -0.6 - scrollY * 0.09}px, 0)` }}>
             <span>👥</span>
             <span className="text-gray-700 dark:text-gray-300">Sunday Gang · 4/11 joined</span>
           </FloatingCard>
@@ -818,7 +1018,7 @@ const Home = () => {
             <HeroWordmarkAnimation onComplete={() => setHeroAnimDone(true)} />
 
             {/* ═══ 4 Hero Action Buttons (Find Players, Book Grounds, Events, List Your Venue) ═══ */}
-            <div className={`my-10 sm:my-14 transition-all duration-700 ${heroAnimDone ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}>
+            <div className={`my-6 sm:my-10 transition-all duration-700 ${heroAnimDone ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}>
               {user ? (
                 <div className="flex flex-wrap gap-4 justify-center mb-6">
                   <Link to="/map" className="btn-primary">Open Live Map 🗺️</Link>
@@ -826,101 +1026,16 @@ const Home = () => {
                 </div>
               ) : null}
 
-              {/* 2x2 Action Cards */}
-              <div className="grid grid-cols-2 gap-3.5 sm:gap-5 max-w-xl mx-auto w-full">
-                {/* 1. Find Players */}
-                <Link
-                  to={user ? "/map" : "#live-players"}
-                  onClick={handleFindPlayers}
-                  className="flex flex-col items-center justify-center text-center p-5 sm:p-7 rounded-2xl sm:rounded-3xl transition-all duration-300 group cursor-pointer hover:-translate-y-1 active:scale-[0.98] bg-emerald-500/10 hover:bg-emerald-500/20 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/60 border border-emerald-500/35 hover:border-emerald-400/70 shadow-lg shadow-emerald-500/5 hover:shadow-emerald-500/20"
-                >
-                  <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform duration-300">
-                    <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                      <circle cx="9" cy="7" r="4" />
-                      <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-                      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                    </svg>
-                  </div>
-                  <div className="font-bold text-base sm:text-lg text-slate-900 dark:text-white tracking-tight leading-snug group-hover:text-emerald-500 dark:group-hover:text-emerald-300 transition-colors">
-                    Find Players
-                  </div>
-                  <div className="text-xs sm:text-sm text-slate-500 dark:text-slate-300 mt-1 font-normal">
-                    Connect and play
-                  </div>
-                </Link>
-
-                {/* 2. Book Grounds */}
-                <Link
-                  to={user ? "/venues" : "#live-grounds"}
-                  onClick={handleBookGrounds}
-                  className="flex flex-col items-center justify-center text-center p-5 sm:p-7 rounded-2xl sm:rounded-3xl transition-all duration-300 group cursor-pointer hover:-translate-y-1 active:scale-[0.98] bg-blue-500/10 hover:bg-blue-500/20 dark:bg-blue-950/50 dark:hover:bg-blue-900/60 border border-blue-500/35 hover:border-blue-400/70 shadow-lg shadow-blue-500/5 hover:shadow-blue-500/20"
-                >
-                  <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-blue-500/20 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform duration-300">
-                    <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" />
-                      <circle cx="12" cy="10" r="3" />
-                    </svg>
-                  </div>
-                  <div className="font-bold text-base sm:text-lg text-slate-900 dark:text-white tracking-tight leading-snug group-hover:text-blue-500 dark:group-hover:text-blue-300 transition-colors">
-                    Book Grounds
-                  </div>
-                  <div className="text-xs sm:text-sm text-slate-500 dark:text-slate-300 mt-1 font-normal">
-                    Find available slots
-                  </div>
-                </Link>
-
-                {/* 3. Events */}
-                <Link
-                  to="/events"
-                  className="flex flex-col items-center justify-center text-center p-5 sm:p-7 rounded-2xl sm:rounded-3xl transition-all duration-300 group cursor-pointer hover:-translate-y-1 active:scale-[0.98] bg-purple-500/10 hover:bg-purple-500/20 dark:bg-purple-950/50 dark:hover:bg-purple-900/60 border border-purple-500/35 hover:border-purple-400/70 shadow-lg shadow-purple-500/5 hover:shadow-purple-500/20"
-                >
-                  <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-purple-500/20 text-purple-600 dark:text-purple-400 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform duration-300">
-                    <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
-                      <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
-                      <path d="M4 22h16" />
-                      <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
-                      <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
-                      <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
-                    </svg>
-                  </div>
-                  <div className="font-bold text-base sm:text-lg text-slate-900 dark:text-white tracking-tight leading-snug group-hover:text-purple-500 dark:group-hover:text-purple-300 transition-colors">
-                    Events
-                  </div>
-                  <div className="text-xs sm:text-sm text-slate-500 dark:text-slate-300 mt-1 font-normal">
-                    Join competitions
-                  </div>
-                </Link>
-
-                {/* 4. List Your Venue */}
-                <button
-                  type="button"
-                  onClick={() => setShowVenueModal(true)}
-                  className="flex flex-col items-center justify-center text-center p-5 sm:p-7 rounded-2xl sm:rounded-3xl transition-all duration-300 group cursor-pointer hover:-translate-y-1 active:scale-[0.98] bg-amber-500/10 hover:bg-amber-500/20 dark:bg-amber-950/50 dark:hover:bg-amber-900/60 border border-amber-500/35 hover:border-amber-400/70 shadow-lg shadow-amber-500/5 hover:shadow-amber-500/20 w-full"
-                >
-                  <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform duration-300">
-                    <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <rect width="16" height="20" x="4" y="2" rx="2" />
-                      <path d="M9 22v-4h6v4" />
-                      <path d="M8 6h.01" />
-                      <path d="M16 6h.01" />
-                      <path d="M12 6h.01" />
-                      <path d="M12 10h.01" />
-                      <path d="M12 14h.01" />
-                      <path d="M16 10h.01" />
-                      <path d="M16 14h.01" />
-                      <path d="M8 10h.01" />
-                      <path d="M8 14h.01" />
-                    </svg>
-                  </div>
-                  <div className="font-bold text-base sm:text-lg text-slate-900 dark:text-white tracking-tight leading-snug group-hover:text-amber-500 dark:group-hover:text-amber-300 transition-colors">
-                    List Your Venue
-                  </div>
-                  <div className="text-xs sm:text-sm text-slate-500 dark:text-slate-300 mt-1 font-normal">
-                    Partner with us
-                  </div>
-                </button>
+              {/* 2x2 Parallax Action Cards */}
+              <div
+                className="grid grid-cols-2 gap-3.5 sm:gap-5 max-w-xl mx-auto w-full transition-transform duration-200 ease-out"
+                style={{
+                  transform: `perspective(1200px) translate3d(${mousePos.x * 0.35}px, ${mousePos.y * 0.35 - Math.min(scrollY * 0.04, 18)}px, 0)`,
+                }}
+              >
+                {HERO_ACTION_CARDS.map((card) => (
+                  <HeroActionCard key={card.id} card={card} onClick={handleHeroAction} />
+                ))}
               </div>
 
               {!user && (
@@ -957,14 +1072,14 @@ const Home = () => {
 
                   <div className="flex items-center gap-2 mb-2">
                     <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-green-400 uppercase tracking-wider">
-                      🎓 Join as Coach
+                      🎓 Join as Coach or Physiotherapist
                     </span>
                   </div>
                   <h3 className="font-bebas text-2xl sm:text-3xl tracking-wide text-slate-900 dark:text-white">
-                    Train & Coach Athletes on spotNplay
+                    Train, Coach & Rehab Athletes on spotNplay
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 mb-6">
-                    Are you a sports trainer or certified coach? Join spotNplay to list your training programs, build your player roster, and get booked.
+                    Are you a certified sports coach or sports physiotherapist? Join spotNplay to list your sessions, medical rehab services, and build your athlete roster.
                   </p>
 
                   {coachSubmitted ? (
@@ -980,7 +1095,7 @@ const Home = () => {
                         type="button"
                         onClick={() => {
                           setCoachSubmitted(false);
-                          setCoachForm({ name: '', email: '', phone: '', sport: '', qualification: '' });
+                          setCoachForm({ category: 'coach', name: '', email: '', phone: '', sport: '', qualification: '', experience: '', city: '', sessionMode: 'In-Person (Ground/Clinic)' });
                         }}
                         className="mt-4 text-xs font-semibold text-emerald-600 dark:text-green-400 hover:underline"
                       >
@@ -994,6 +1109,34 @@ const Home = () => {
                           ⚠️ {coachError}
                         </div>
                       )}
+
+                      {/* Category Selector */}
+                      <div className="grid grid-cols-2 gap-2.5">
+                        {[
+                          { id: 'coach', label: '🎓 Sports Coach' },
+                          { id: 'physiotherapist', label: '🩺 Physiotherapist · Medical' },
+                        ].map((cat) => {
+                          const active = coachForm.category === cat.id;
+                          return (
+                            <button
+                              key={cat.id}
+                              type="button"
+                              onClick={() => setCoachForm((p) => ({
+                                ...p,
+                                category: cat.id,
+                                sport: cat.id === 'physiotherapist' && !p.sport ? 'physiotherapy' : p.sport,
+                              }))}
+                              className={`py-2.5 px-3 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                                active
+                                  ? 'bg-emerald-500 text-black border-emerald-500 shadow-sm'
+                                  : 'bg-slate-50 dark:bg-black/30 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/10'
+                              }`}
+                            >
+                              {cat.label}
+                            </button>
+                          );
+                        })}
+                      </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                         {/* Name */}
@@ -1065,22 +1208,65 @@ const Home = () => {
                         {/* Qualification */}
                         <div className="sm:col-span-2">
                           <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                            Qualification <span className="text-emerald-500">*</span>
+                            {coachForm.category === 'physiotherapist' ? 'Medical Degree / Council Reg. & Experience' : 'Qualification & Certifications'} <span className="text-emerald-500">*</span>
                           </label>
                           <textarea
                             rows={2}
                             required
                             value={coachForm.qualification}
                             onChange={(e) => setCoachForm((p) => ({ ...p, qualification: e.target.value }))}
-                            placeholder="e.g. NIS Certified, B.P.Ed, State Level Medallist, 5+ years coaching experience"
+                            placeholder={coachForm.category === 'physiotherapist'
+                              ? 'e.g. MPT (Sports), BPT, State Physio Council ID, ACL & Dry Needling specialist'
+                              : 'e.g. NIS Certified, B.P.Ed, State Level Medallist, 5+ years coaching experience'}
                             className="w-full bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 resize-none transition-all"
                           />
+                        </div>
+
+                        {/* Experience */}
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                            Experience (Years)
+                          </label>
+                          <input
+                            type="number"
+                            min="0"
+                            max="50"
+                            value={coachForm.experience}
+                            onChange={(e) => setCoachForm((p) => ({ ...p, experience: e.target.value }))}
+                            placeholder="e.g. 4"
+                            className="w-full bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all"
+                          />
+                        </div>
+
+                        {/* City & Mode */}
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                            City / Preferred Mode
+                          </label>
+                          <div className="grid grid-cols-2 gap-2">
+                            <input
+                              type="text"
+                              value={coachForm.city}
+                              onChange={(e) => setCoachForm((p) => ({ ...p, city: e.target.value }))}
+                              placeholder="City"
+                              className="w-full bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-emerald-500 transition-all"
+                            />
+                            <select
+                              value={coachForm.sessionMode}
+                              onChange={(e) => setCoachForm((p) => ({ ...p, sessionMode: e.target.value }))}
+                              className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-xl px-2.5 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 transition-all"
+                            >
+                              <option value="In-Person (Ground/Clinic)">In-Person</option>
+                              <option value="Home Visit">Home Visit</option>
+                              <option value="Online / Video Consultation">Online</option>
+                            </select>
+                          </div>
                         </div>
                       </div>
 
                       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
                         <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                          🛡️ Certified coaches get priority listings and verified badges.
+                          🛡️ Verified coaches & medical physios get priority listings and badges.
                         </span>
                         <button
                           type="submit"
@@ -1094,7 +1280,7 @@ const Home = () => {
                             </>
                           ) : (
                             <>
-                              <span>Join as Coach</span>
+                              <span>{coachForm.category === 'physiotherapist' ? 'Join as Physiotherapist' : 'Join as Coach'}</span>
                               <span>→</span>
                             </>
                           )}
@@ -1128,7 +1314,7 @@ const Home = () => {
         </div>
 
         {/* Nearby Players & Grounds Section */}
-        <section className="py-24 px-4" ref={featuresRef}>
+        <section className="py-14 sm:py-16 px-4" ref={featuresRef}>
           <div className="max-w-6xl mx-auto">
 
             {/* Header */}
@@ -1343,7 +1529,7 @@ const Home = () => {
         </section>
 
         {/* Sports Grid */}
-        <section className="py-20 px-4">
+        <section className="py-12 sm:py-16 px-4">
           <div className="max-w-6xl mx-auto">
             <p className="text-gray-700 text-xs uppercase tracking-[0.3em] text-center mb-10">Supported Sports</p>
             <div className="grid grid-cols-3 md:grid-cols-6 gap-4">
@@ -1481,7 +1667,7 @@ const Home = () => {
         </section>
 
         {/* ═══ VOLUNTEER WITH SPOTNPLAY (ZIG) ═══ */}
-        <section className="py-20 sm:py-24 px-4 relative overflow-hidden">
+        <section className="py-12 sm:py-16 px-4 relative overflow-hidden">
           {/* Subtle amber ambient glow matching home theme */}
           <div className="absolute top-1/2 left-0 w-[500px] h-[300px] bg-amber-500/5 dark:bg-amber-500/10 rounded-full blur-[100px] pointer-events-none" />
 
@@ -1560,202 +1746,11 @@ const Home = () => {
           </div>
         </section>
 
-        {/* ═══ SIMPLE, TRANSPARENT PRICING SECTION (ZAG) ═══ */}
-        <section className="py-20 sm:py-24 px-4 relative overflow-hidden bg-slate-50/50 dark:bg-black/30 border-y border-slate-200/60 dark:border-white/5">
-          {/* Subtle amber ambient glow matching home theme */}
-          <div className="absolute top-1/2 right-0 w-[500px] h-[300px] bg-amber-500/5 dark:bg-amber-500/10 rounded-full blur-[100px] pointer-events-none" />
-
-          <div className="relative max-w-6xl mx-auto">
-            {/* Header */}
-            <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16">
-              <div className="inline-flex items-center justify-center gap-2.5 mb-3.5">
-                <span className="w-8 sm:w-10 h-0.5 bg-amber-500 rounded-full" />
-                <span className="text-xs sm:text-sm font-bold uppercase tracking-[0.25em] text-amber-500 dark:text-amber-400">
-                  CLEAR FROM DAY ONE
-                </span>
-              </div>
-
-              <h2 className="font-bebas text-4xl sm:text-6xl md:text-7xl tracking-wide text-slate-900 dark:text-white uppercase mb-3">
-                SIMPLE, TRANSPARENT PRICING
-              </h2>
-
-              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 leading-relaxed">
-                Start for free and only pay when your events grow.
-              </p>
-            </div>
-
-            {/* 3 Pricing Cards in Responsive Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 items-stretch">
-              {/* Plan 1: Starter */}
-              <div className="flex flex-col justify-between rounded-3xl bg-white dark:bg-[#0c0f14] border border-slate-200/80 dark:border-white/10 p-7 sm:p-8 shadow-lg hover:border-slate-300 dark:hover:border-white/20 transition-all duration-300 hover:-translate-y-1">
-                <div>
-                  <h3 className="text-xl font-bold text-slate-900 dark:text-white">
-                    Starter
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 min-h-[32px]">
-                    Perfect for individuals and small organizations just getting started.
-                  </p>
-
-                  <div className="my-6">
-                    <span className="font-bebas text-5xl text-slate-900 dark:text-white">
-                      Free
-                    </span>
-                  </div>
-
-                  <ul className="space-y-3 text-xs sm:text-sm text-slate-700 dark:text-slate-300 mb-8">
-                    <li className="flex items-center gap-2.5">
-                      <span className="text-amber-500 font-bold shrink-0">✓</span>
-                      <span>Up to 3 events</span>
-                    </li>
-                    <li className="flex items-center gap-2.5">
-                      <span className="text-amber-500 font-bold shrink-0">✓</span>
-                      <span>Basic event pages</span>
-                    </li>
-                    <li className="flex items-center gap-2.5">
-                      <span className="text-amber-500 font-bold shrink-0">✓</span>
-                      <span>Registration management</span>
-                    </li>
-                    <li className="flex items-center gap-2.5">
-                      <span className="text-amber-500 font-bold shrink-0">✓</span>
-                      <span>Simple tournament brackets</span>
-                    </li>
-                    <li className="flex items-center gap-2.5">
-                      <span className="text-amber-500 font-bold shrink-0">✓</span>
-                      <span>Email support</span>
-                    </li>
-                  </ul>
-                </div>
-
-                <Link
-                  to="/register"
-                  className="w-full text-center py-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-900 dark:text-white font-bold text-sm transition-all"
-                >
-                  Get Started
-                </Link>
-              </div>
-
-              {/* Plan 2: Growth (Highlighted / Most Popular) */}
-              <div className="flex flex-col justify-between rounded-3xl bg-white dark:bg-[#0f141c] border-2 border-amber-500/80 p-7 sm:p-8 shadow-2xl shadow-amber-500/10 relative hover:-translate-y-1.5 transition-all duration-300">
-                {/* Most Popular Badge */}
-                <div className="absolute -top-3.5 right-6">
-                  <span className="text-[10px] font-black uppercase tracking-widest bg-amber-500 text-black px-3 py-1 rounded-full shadow-md">
-                    MOST POPULAR
-                  </span>
-                </div>
-
-                <div>
-                  <h3 className="text-xl font-bold text-slate-900 dark:text-white">
-                    Growth
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 min-h-[32px]">
-                    For growing organizations with regular events.
-                  </p>
-
-                  <div className="my-6 flex items-baseline gap-2">
-                    <span className="font-bebas text-5xl sm:text-6xl text-amber-500">
-                      5%
-                    </span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                      of event revenue
-                    </span>
-                  </div>
-
-                  <ul className="space-y-3 text-xs sm:text-sm text-slate-700 dark:text-slate-300 mb-8">
-                    <li className="flex items-center gap-2.5">
-                      <span className="text-amber-500 font-bold shrink-0">✓</span>
-                      <span>Unlimited events</span>
-                    </li>
-                    <li className="flex items-center gap-2.5">
-                      <span className="text-amber-500 font-bold shrink-0">✓</span>
-                      <span>Custom event pages</span>
-                    </li>
-                    <li className="flex items-center gap-2.5">
-                      <span className="text-amber-500 font-bold shrink-0">✓</span>
-                      <span>Advanced registration</span>
-                    </li>
-                    <li className="flex items-center gap-2.5">
-                      <span className="text-amber-500 font-bold shrink-0">✓</span>
-                      <span>Full fixture creation</span>
-                    </li>
-                    <li className="flex items-center gap-2.5">
-                      <span className="text-amber-500 font-bold shrink-0">✓</span>
-                      <span>Live event hosting</span>
-                    </li>
-                    <li className="flex items-center gap-2.5">
-                      <span className="text-amber-500 font-bold shrink-0">✓</span>
-                      <span>Priority support</span>
-                    </li>
-                  </ul>
-                </div>
-
-                <Link
-                  to="/collaborate"
-                  className="w-full text-center py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black text-sm transition-all shadow-md hover:shadow-amber-500/25 active:scale-95"
-                >
-                  Choose Growth
-                </Link>
-              </div>
-
-              {/* Plan 3: Enterprise */}
-              <div className="flex flex-col justify-between rounded-3xl bg-white dark:bg-[#0c0f14] border border-slate-200/80 dark:border-white/10 p-7 sm:p-8 shadow-lg hover:border-slate-300 dark:hover:border-white/20 transition-all duration-300 hover:-translate-y-1">
-                <div>
-                  <h3 className="text-xl font-bold text-slate-900 dark:text-white">
-                    Enterprise
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 min-h-[32px]">
-                    For large organizations with complex requirements.
-                  </p>
-
-                  <div className="my-6">
-                    <span className="font-bebas text-5xl text-slate-900 dark:text-white">
-                      Custom
-                    </span>
-                  </div>
-
-                  <ul className="space-y-3 text-xs sm:text-sm text-slate-700 dark:text-slate-300 mb-8">
-                    <li className="flex items-center gap-2.5">
-                      <span className="text-amber-500 font-bold shrink-0">✓</span>
-                      <span>Unlimited events</span>
-                    </li>
-                    <li className="flex items-center gap-2.5">
-                      <span className="text-amber-500 font-bold shrink-0">✓</span>
-                      <span>White-labeled solution</span>
-                    </li>
-                    <li className="flex items-center gap-2.5">
-                      <span className="text-amber-500 font-bold shrink-0">✓</span>
-                      <span>API access</span>
-                    </li>
-                    <li className="flex items-center gap-2.5">
-                      <span className="text-amber-500 font-bold shrink-0">✓</span>
-                      <span>Custom integrations</span>
-                    </li>
-                    <li className="flex items-center gap-2.5">
-                      <span className="text-amber-500 font-bold shrink-0">✓</span>
-                      <span>Dedicated account manager</span>
-                    </li>
-                    <li className="flex items-center gap-2.5">
-                      <span className="text-amber-500 font-bold shrink-0">✓</span>
-                      <span>24/7 premium support</span>
-                    </li>
-                  </ul>
-                </div>
-
-                <a
-                  href="#contact"
-                  className="w-full text-center py-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-900 dark:text-white font-bold text-sm transition-all"
-                >
-                  Contact Sales
-                </a>
-              </div>
-            </div>
-          </div>
-        </section>
-
         {/* Download App — APK */}
         <DownloadAppSection />
 
         {/* ═══ Backed By The Best / Partners Section ═══ */}
-        <section className="py-20 sm:py-24 px-4 relative overflow-hidden">
+        <section className="py-12 sm:py-16 px-4 relative overflow-hidden">
           {/* Subtle ambient glow matching home theme */}
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[320px] bg-amber-500/5 dark:bg-amber-500/10 rounded-full blur-[100px] pointer-events-none" />
 
@@ -1854,7 +1849,7 @@ const Home = () => {
         )}
 
         {/* Get in Touch */}
-        <section className="py-20 px-4">
+        <section className="py-12 sm:py-16 px-4">
           <div className="max-w-2xl mx-auto">
             <div className="bg-black/2 dark:bg-white/2 border border-black/6 dark:border-white/6 rounded-3xl p-8 md:p-10 text-center">
               <p className="text-gray-700 text-xs uppercase tracking-[0.3em] mb-3">Get in Touch</p>

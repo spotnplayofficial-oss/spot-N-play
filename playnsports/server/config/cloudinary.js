@@ -37,7 +37,17 @@ const venueStorage = new CloudinaryStorage({
   },
 });
 
+const certificateStorage = new CloudinaryStorage({
+  cloudinary,
+  params: {
+    folder: 'playnsports/certificates',
+    resource_type: 'auto',
+    allowed_formats: ['jpg', 'jpeg', 'png', 'webp', 'pdf'],
+  },
+});
+
 export const upload = multer({ storage });
 export const uploadEvent = multer({ storage: eventStorage });
 export const uploadVenue = multer({ storage: venueStorage });
+export const uploadCertificateStorage = multer({ storage: certificateStorage });
 export default cloudinary;

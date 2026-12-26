@@ -6,8 +6,9 @@ import { scrubNestedPhone } from '../utils/phonePrivacy.js';
 import { notify, notifySlotBooked, notifyTeamUpRequest } from '../services/notificationService.js';
 import { NOTIFICATION_TYPES } from '../constants/notificationTypes.js';
 import { claimSlotCapacity, releaseSlotCapacity, sportForSlot, sanitizeBookingForPlayer } from '../utils/bookingEngine.js';
+import { todayIST, plusDaysIST, isPastSlot } from '../utils/bookingTime.js';
 
-const todayStr = () => new Date().toISOString().split('T')[0];
+const todayStr = todayIST;
 
 const getMyBookings = asyncHandler(async (req, res) => {
   const bookings = await Booking.find({ player: req.user._id })
@@ -167,10 +168,8 @@ const bookSocialGroundSlot = asyncHandler(async (req, res) => {
     throw new Error('You can book minimum 1 day and maximum 2 days (Today & Tomorrow)');
   }
 
-  const todayObj = new Date();
-  todayObj.setHours(0, 0, 0, 0);
-  const tomorrowObj = new Date(todayObj);
-  tomorrowObj.setDate(tomorrowObj.getDate() + 1);
+  const todayStrVal = todayIST();
+  const tomorrowStrVal = plusDaysIST(1, todayStrVal);
 
   // Validate time between 09:00 and 19:30, valid duration, and max 1 hour length
   const t2m = (t) => { const [h, m] = t.split(':'); return parseInt(h, 10)*60 + parseInt(m, 10); };
@@ -192,12 +191,13 @@ const bookSocialGroundSlot = asyncHandler(async (req, res) => {
   const createdBookings = [];
 
   for (const d of targetDates) {
-    const reqDateObj = new Date(d + 'T00:00:00');
-    reqDateObj.setHours(0, 0, 0, 0);
-
-    if (reqDateObj.getTime() < todayObj.getTime() || reqDateObj.getTime() > tomorrowObj.getTime()) {
+    if (d < todayStrVal || d > tomorrowStrVal) {
       res.status(400);
       throw new Error(`Booking only allowed for Today and Tomorrow. Invalid date: ${d}`);
+    }
+    if (isPastSlot(d, startTime)) {
+      res.status(400);
+      throw new Error(`This time slot (${startTime}) has already passed on ${d} and can no longer be booked`);
     }
 
     // Check if player has booked this day; enforce non-consecutive rule
@@ -596,9 +596,232 @@ const respondToTeamUpRequest = asyncHandler(async (req, res) => {
   });
 });
 
+const PAYABLE_BOOKING_STATUSES = ['advance_paid', 'final_pending', 'completed'];
+
+const effectiveBookingAmounts = (b) => {
+  const gross = Number(b.totalPrice) || 0;
+  const commission = Number(b.platformCommission) || 0;
+  const payout = Number(b.ownerPayout) > 0 ? Number(b.ownerPayout) : Math.max(0, gross - commission);
+  return { gross, commission, payout };
+};
+
+// Venue owner grouped monthly + calendar-wise revenue across all owned venues
+const getOwnerRevenue = asyncHandler(async (req, res) => {
+  const requestedMonth = typeof req.query.month === 'string' && /^\d{4}-\d{2}$/.test(req.query.month)
+    ? req.query.month
+    : todayIST().slice(0, 7);
+  const requestedGroundId = req.query.groundId && req.query.groundId !== 'all' ? String(req.query.groundId) : 'all';
+
+  const ownerGrounds = await Ground.find({ owner: req.user._id }).select('name venueType address commissionPercent');
+  const groundIds = ownerGrounds.map((g) => String(g._id));
+
+  if (requestedGroundId !== 'all' && !groundIds.includes(requestedGroundId) && req.user.role !== 'admin') {
+    res.status(403);
+    throw new Error('Unauthorized venue access');
+  }
+
+  const targetGroundIds = requestedGroundId === 'all'
+    ? ownerGrounds.map((g) => g._id)
+    : [requestedGroundId];
+
+  const bookings = targetGroundIds.length === 0
+    ? []
+    : await Booking.find({
+        ground: { $in: targetGroundIds },
+        date: { $regex: `^${requestedMonth}-` },
+        status: { $in: PAYABLE_BOOKING_STATUSES },
+      })
+        .populate('player', 'name phone')
+        .populate('ground', 'name venueType address')
+        .sort({ date: -1, startTime: -1 });
+
+  const summary = {
+    bookingCount: 0,
+    grossRevenue: 0,
+    platformCommission: 0,
+    ownerPayout: 0,
+    receivedAmount: 0,
+    transferredAmount: 0,
+    pendingAmount: 0,
+  };
+  const daily = {};
+  const byGroundMap = {};
+
+  for (const g of ownerGrounds) {
+    byGroundMap[String(g._id)] = {
+      groundId: g._id,
+      name: g.name,
+      venueType: g.venueType,
+      bookingCount: 0,
+      grossRevenue: 0,
+      platformCommission: 0,
+      ownerPayout: 0,
+      receivedAmount: 0,
+      transferredAmount: 0,
+      pendingAmount: 0,
+    };
+  }
+
+  const items = bookings.map((b) => {
+    const { gross, commission, payout } = effectiveBookingAmounts(b);
+    const pStatus = b.payoutStatus || 'pending';
+
+    summary.bookingCount += 1;
+    summary.grossRevenue += gross;
+    summary.platformCommission += commission;
+    summary.ownerPayout += payout;
+    if (payout > 0) {
+      if (pStatus === 'received') summary.receivedAmount += payout;
+      else if (pStatus === 'transferred') summary.transferredAmount += payout;
+      else summary.pendingAmount += payout;
+    }
+
+    if (!daily[b.date]) {
+      daily[b.date] = {
+        date: b.date,
+        count: 0,
+        gross: 0,
+        commission: 0,
+        payout: 0,
+        receivedAmount: 0,
+        transferredAmount: 0,
+        pendingAmount: 0,
+      };
+    }
+    const dayEntry = daily[b.date];
+    dayEntry.count += 1;
+    dayEntry.gross += gross;
+    dayEntry.commission += commission;
+    dayEntry.payout += payout;
+    if (payout > 0) {
+      if (pStatus === 'received') dayEntry.receivedAmount += payout;
+      else if (pStatus === 'transferred') dayEntry.transferredAmount += payout;
+      else dayEntry.pendingAmount += payout;
+    }
+
+    const gid = String(b.ground?._id || b.ground);
+    if (byGroundMap[gid]) {
+      const ge = byGroundMap[gid];
+      ge.bookingCount += 1;
+      ge.grossRevenue += gross;
+      ge.platformCommission += commission;
+      ge.ownerPayout += payout;
+      if (payout > 0) {
+        if (pStatus === 'received') ge.receivedAmount += payout;
+        else if (pStatus === 'transferred') ge.transferredAmount += payout;
+        else ge.pendingAmount += payout;
+      }
+    }
+
+    return {
+      _id: b._id,
+      date: b.date,
+      startTime: b.startTime,
+      endTime: b.endTime,
+      ground: b.ground,
+      player: b.player ? { _id: b.player._id, name: b.player.name, phone: b.player.phone } : null,
+      sportName: b.sportName,
+      courtName: b.courtName,
+      poolName: b.poolName,
+      partySize: b.partySize || 1,
+      status: b.status,
+      totalPrice: gross,
+      platformCommission: commission,
+      ownerPayout: payout,
+      payoutStatus: pStatus,
+      payoutTransferredAt: b.payoutTransferredAt || null,
+      payoutReceivedAt: b.payoutReceivedAt || null,
+      payoutReference: b.payoutReference || '',
+    };
+  });
+
+  res.json({
+    month: requestedMonth,
+    selectedGroundId: requestedGroundId,
+    grounds: ownerGrounds,
+    summary,
+    daily,
+    byGround: Object.values(byGroundMap),
+    bookings: items,
+  });
+});
+
+// Venue owner confirms payout money transferred by platform has been received
+const markOwnerPayoutReceived = asyncHandler(async (req, res) => {
+  const { bookingIds, date, month, groundId, reference, action = 'receive' } = req.body;
+
+  const ownerGrounds = await Ground.find({ owner: req.user._id }).select('_id');
+  const ownedIds = ownerGrounds.map((g) => String(g._id));
+
+  if (groundId && groundId !== 'all' && !ownedIds.includes(String(groundId)) && req.user.role !== 'admin') {
+    res.status(403);
+    throw new Error('Unauthorized venue access');
+  }
+
+  let scopedGroundIds = ownedIds;
+  if (groundId && groundId !== 'all') {
+    scopedGroundIds = [String(groundId)];
+  }
+  if (scopedGroundIds.length === 0) {
+    return res.json({ modifiedCount: 0, message: 'No venues found' });
+  }
+
+  const filter = {
+    ground: { $in: scopedGroundIds },
+    status: { $in: PAYABLE_BOOKING_STATUSES },
+    totalPrice: { $gt: 0 },
+  };
+
+  if (Array.isArray(bookingIds) && bookingIds.length > 0) {
+    filter._id = { $in: bookingIds };
+  } else if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    filter.date = date;
+  } else if (month && /^\d{4}-\d{2}$/.test(month)) {
+    filter.date = { $regex: `^${month}-` };
+  } else {
+    res.status(400);
+    throw new Error('Specify bookingIds, date, or month to update payout status');
+  }
+
+  const docs = await Booking.find(filter);
+  if (docs.length === 0) {
+    return res.json({ modifiedCount: 0, message: 'No matching paid bookings found' });
+  }
+
+  const cleanRef = typeof reference === 'string' ? reference.trim().slice(0, 120) : '';
+  let modifiedCount = 0;
+
+  for (const doc of docs) {
+    if (action === 'undo') {
+      if (doc.payoutStatus !== 'received') continue;
+      doc.payoutStatus = doc.payoutTransferredAt ? 'transferred' : 'pending';
+      doc.payoutReceivedAt = null;
+      doc.payoutReceivedBy = null;
+    } else {
+      if (doc.payoutStatus === 'received') continue;
+      doc.payoutStatus = 'received';
+      doc.payoutReceivedAt = new Date();
+      doc.payoutReceivedBy = req.user._id;
+      if (cleanRef) doc.payoutReference = cleanRef;
+    }
+    await doc.save();
+    modifiedCount += 1;
+  }
+
+  res.json({
+    modifiedCount,
+    message:
+      action === 'undo'
+        ? `Reverted ${modifiedCount} booking payout status.`
+        : `Marked ${modifiedCount} booking${modifiedCount === 1 ? '' : 's'} as payout received ✅`,
+  });
+});
+
 export {
   getMyBookings,
   getGroundBookings,
+  getOwnerRevenue,
+  markOwnerPayoutReceived,
   cancelBooking,
   bookGroundSlot,
   bookSocialGroundSlot,

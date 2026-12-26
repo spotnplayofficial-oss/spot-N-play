@@ -1,12 +1,9 @@
 import Ground from '../models/Ground.js';
+import { todayIST, plusDaysIST } from '../utils/bookingTime.js';
 
-export const todayStr = () => new Date().toISOString().split('T')[0];
+export const todayStr = todayIST;
 
-export const addDays = (baseDateStr, days) => {
-  const d = new Date(`${baseDateStr}T00:00:00`);
-  d.setDate(d.getDate() + days);
-  return d.toISOString().split('T')[0];
-};
+export const addDays = (baseDateStr, days) => plusDaysIST(days, baseDateStr);
 
 export const ALL_24_HOURS = Array.from({ length: 24 }, (_, i) => i); // 0 (00:00) to 23 (23:00)
 export const DEFAULT_HOURS = Array.from({ length: 16 }, (_, i) => i + 6); // 6 AM (06:00) to 10 PM (22:00)

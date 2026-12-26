@@ -56,7 +56,7 @@ const VenuesPage = () => {
   return (
     <div className="min-h-screen bg-[#fcfcfc] dark:bg-[#060606] text-gray-900 dark:text-white" style={{ fontFamily: 'DM Sans, sans-serif' }}>
       <Navbar />
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-24 pb-16">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
         <h1 className="text-3xl sm:text-4xl mb-1" style={{ fontFamily: "'Bebas Neue', sans-serif", letterSpacing: '0.03em' }}>Venues</h1>
         <p className="text-gray-500 dark:text-gray-400 text-sm mb-6">Grounds, social grounds, gyms, and pools — all in one place</p>
 

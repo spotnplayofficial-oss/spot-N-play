@@ -2,6 +2,8 @@ import express from 'express';
 import {
   getMyBookings,
   getGroundBookings,
+  getOwnerRevenue,
+  markOwnerPayoutReceived,
   cancelBooking,
   bookGroundSlot,
   bookSocialGroundSlot,
@@ -16,7 +18,11 @@ import { authorizeRoles } from '../middleware/roleMiddleware.js';
 
 const router = express.Router();
 
+const VENUE_OWNER_ROLES = ['ground_owner', 'pool_owner', 'gym_owner', 'vendor', 'admin'];
+
 router.get('/my', protect, authorizeRoles('player'), getMyBookings);
+router.get('/owner/revenue', protect, authorizeRoles(...VENUE_OWNER_ROLES), getOwnerRevenue);
+router.patch('/owner/payout-received', protect, authorizeRoles(...VENUE_OWNER_ROLES), markOwnerPayoutReceived);
 router.get('/grounds/:id', protect, authorizeRoles('ground_owner', 'pool_owner', 'admin'), getGroundBookings);
 router.post('/grounds/:id/book', protect, authorizeRoles('player'), bookGroundSlot);
 router.post('/grounds/:id/book-social', protect, authorizeRoles('player'), bookSocialGroundSlot);
